@@ -9,10 +9,8 @@ run-name: 构建 Android（${{ inputs.build_type }} / ${{ inputs.abi }}）· ${{
 #
 # 权限与安全：
 #   - 只有仓库拥有者（github.repository_owner）能执行：actor 与 triggering_actor（重跑者）都须是拥有者。
-#   - release 构建绑定 android-release 环境（存放签名密钥）。该环境不设审批人、部署分支不限，
-#     前提是没有其他协作者、有写权限的 App 都可信；选分支打 release 包即信任该分支的全部构建代码
-#     （见 scripts/release/DISTRIBUTION.md「谁能触发」）。
-#   - debug 构建不绑定环境、无需签名密钥。
+#   - release / debug 构建均无需外部签名密钥：使用仓库内自带的 debug.keystore 签名，
+#     保证两种包签名一致、可互相覆盖安装。
 #   - 原生编译走 ccache：缓存由 master 上的构建与 "Android Native Cache" 预热写入（见 .github/actions/build-android）。
 on:
   workflow_call:
@@ -59,7 +57,6 @@ jobs:
       inputs.build_type == 'release'
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    environment: android-release
 
     steps:
       - name: Checkout repository
@@ -71,28 +68,15 @@ jobs:
           submodules: recursive
 
       - name: Prepare release signing config
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          for var in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
-            if [ -z "${!var}" ]; then
-              echo "::error::Missing required secret ${var} in environment 'android-release'."
-              exit 1
-            fi
-          done
-
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n' | base64 -d > android/app/release.keystore
-          chmod 600 android/app/release.keystore
-
+          # 自包含构建：使用仓库内自带的 debug.keystore 为 release 包签名，
+          # 保证与 debug 包签名一致，可直接覆盖安装（无需额外配置 Secrets）
           {
-            printf 'RELEASE_STORE_FILE=%s\n' 'release.keystore'
-            printf 'RELEASE_STORE_PASSWORD=%s\n' "$ANDROID_KEYSTORE_PASSWORD"
-            printf 'RELEASE_KEY_ALIAS=%s\n' "$ANDROID_KEY_ALIAS"
-            printf 'RELEASE_KEY_PASSWORD=%s\n' "$ANDROID_KEY_PASSWORD"
+            printf 'RELEASE_STORE_FILE=%s\n' 'debug.keystore'
+            printf 'RELEASE_STORE_PASSWORD=%s\n' 'android'
+            printf 'RELEASE_KEY_ALIAS=%s\n' 'androiddebugkey'
+            printf 'RELEASE_KEY_PASSWORD=%s\n' 'android'
           } > android/keystore.properties
           chmod 600 android/keystore.properties
 
