@@ -1,0 +1,206 @@
+import { minDistance } from '@/utils/text';
+
+import type { Plugin } from '@/core/plugin';
+import type { MusicItem } from '@/types';
+import type { PlaylistTextTrack } from './parse';
+
+export interface RankedMusicCandidate {
+    item: MusicItem;
+    score: number;
+}
+
+export type PlaylistTrackMatch = {
+    track: PlaylistTextTrack;
+    candidates: RankedMusicCandidate[];
+    selected?: MusicItem;
+    status: 'matched' | 'review' | 'missing';
+};
+
+const AUTO_MATCH_THRESHOLD = 0.82;
+const REVIEW_THRESHOLD = 0.58;
+
+/** 搜索和匹配前去除空格、常见标点与大小写差异 */
+export function normalizeMusicText(value: unknown): string {
+    if (typeof value !== 'string') {
+        return '';
+    }
+    return value
+        .normalize('NFKC')
+        .toLocaleLowerCase()
+        .replace(/[\s\-_.·•,，、:：;；!?！？'"“”‘’()（）\[\]【】{}《》<>/\\|+&~`]+/g, '');
+}
+
+function similarity(left: string, right: string): number {
+    if (!left || !right) {
+        return 0;
+    }
+    if (left === right) {
+        return 1;
+    }
+    const longest = Math.max(left.length, right.length);
+    if (longest > 120) {
+        return 0;
+    }
+    return Math.max(0, 1 - minDistance(left, right) / longest);
+}
+
+function artistSimilarity(expected: string, actual: string): number {
+    const expectedNames = expected.split(/[、,，;/＆&]+/).filter(Boolean);
+    const actualNames = actual.split(/[、,，;/＆&]+/).filter(Boolean);
+    let best = similarity(expected, actual);
+    for (const left of expectedNames) {
+        for (const right of actualNames) {
+            best = Math.max(best, similarity(left, right));
+        }
+    }
+    return best;
+}
+
+/** 对一首候选歌曲评分；标题权重最高，提供歌手/专辑时再加入对应约束 */
+export function scoreMusicCandidate(
+    track: PlaylistTextTrack,
+    item: MusicItem,
+): number {
+    const expectedTitle = normalizeMusicText(track.title);
+    const actualTitle = normalizeMusicText(item.title);
+    const titleScore = similarity(expectedTitle, actualTitle);
+    if (titleScore === 0) {
+        return 0;
+    }
+
+    const expectedArtist = normalizeMusicText(track.artist);
+    const actualArtist = normalizeMusicText(item.artist);
+    const expectedAlbum = normalizeMusicText(track.album);
+    const actualAlbum = normalizeMusicText(item.album);
+
+    if (expectedArtist && expectedAlbum) {
+        return (
+            titleScore * 0.68 +
+            artistSimilarity(expectedArtist, actualArtist) * 0.25 +
+            similarity(expectedAlbum, actualAlbum) * 0.07
+        );
+    }
+    if (expectedArtist) {
+        return (
+            titleScore * 0.75 +
+            artistSimilarity(expectedArtist, actualArtist) * 0.25
+        );
+    }
+    if (expectedAlbum) {
+        return titleScore * 0.88 + similarity(expectedAlbum, actualAlbum) * 0.12;
+    }
+    return titleScore * 0.86;
+}
+
+/** 合并多个插件的结果，按媒体身份去重后取最相似的 5 首 */
+export function rankMusicCandidates(
+    track: PlaylistTextTrack,
+    items: readonly MusicItem[],
+): RankedMusicCandidate[] {
+    const byIdentity = new Map<string, RankedMusicCandidate>();
+    for (const item of items) {
+        if (
+            !item ||
+            typeof item.platform !== 'string' ||
+            typeof item.id !== 'string' ||
+            typeof item.title !== 'string'
+        ) {
+            continue;
+        }
+        const key = `${item.platform}\u0000${item.id}`;
+        const score = scoreMusicCandidate(track, item);
+        const previous = byIdentity.get(key);
+        if (!previous || score > previous.score) {
+            byIdentity.set(key, { item, score });
+        }
+    }
+    return [...byIdentity.values()]
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 5);
+}
+
+/** 为一首 TXT 曲目挑出候选并决定是否可自动确认 */
+export function buildTrackMatch(
+    track: PlaylistTextTrack,
+    items: readonly MusicItem[],
+): PlaylistTrackMatch {
+    const candidates = rankMusicCandidates(track, items);
+    const best = candidates[0];
+    if (!best || best.score < REVIEW_THRESHOLD) {
+        return { track, candidates, status: 'missing' };
+    }
+    const second = candidates[1];
+    const hasSameTitleDifferentArtists =
+        !track.artist &&
+        second !== undefined &&
+        second.score >= best.score - 0.06 &&
+        normalizeMusicText(second.item.artist) !==
+            normalizeMusicText(best.item.artist);
+    if (best.score >= AUTO_MATCH_THRESHOLD && !hasSameTitleDifferentArtists) {
+        return {
+            track,
+            candidates,
+            selected: best.item,
+            status: 'matched',
+        };
+    }
+    return { track, candidates, status: 'review' };
+}
+
+/** 有界并发地搜索已启用插件；先用「歌名 + 歌手」，低分时再用纯歌名补搜 */
+export async function matchPlaylistTracks(
+    tracks: readonly PlaylistTextTrack[],
+    plugins: readonly Plugin[],
+    onProgress: (completed: number) => void,
+): Promise<PlaylistTrackMatch[]> {
+    const results: PlaylistTrackMatch[] = new Array(tracks.length);
+    let nextIndex = 0;
+    let completed = 0;
+
+    const search = async (query: string): Promise<MusicItem[]> => {
+        const pages = await Promise.all(
+            plugins.map(async plugin => {
+                try {
+                    const result = await plugin.methods.search(
+                        query,
+                        1,
+                        'music',
+                    );
+                    return Array.isArray(result.data) ? result.data : [];
+                } catch {
+                    // 单个音源不可用不应阻断整份歌单的匹配。
+                    return [];
+                }
+            }),
+        );
+        return pages.flat();
+    };
+
+    const worker = async () => {
+        while (true) {
+            const index = nextIndex;
+            nextIndex += 1;
+            const track = tracks[index];
+            if (!track) {
+                return;
+            }
+
+            const query = [track.title, track.artist].filter(Boolean).join(' ');
+            let items = await search(query);
+            let match = buildTrackMatch(track, items);
+            if (match.status !== 'matched') {
+                const titleOnlyItems = await search(track.title);
+                items = [...items, ...titleOnlyItems];
+                match = buildTrackMatch(track, items);
+            }
+            results[index] = match;
+            completed += 1;
+            onProgress(completed);
+        }
+    };
+
+    await Promise.all(
+        Array.from({ length: Math.min(2, tracks.length) }, () => worker()),
+    );
+    return results;
+}
