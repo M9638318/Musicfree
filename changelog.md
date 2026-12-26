@@ -9,6 +9,7 @@
 ### 新增
 
 - 支持从 TXT 文件导入歌单并自动匹配歌曲
+- TXT 歌单导入支持「歌名 - 歌手」与「歌手 - 歌名」行顺序切换，并内置 [GoMusic · 歌单导出](https://music.unmeta.cn/) 获取 TXT 的入口
 - 支持关闭状态栏歌词的文字阴影（#783）
 - 支持调整状态栏歌词的横向位置（#783）
 - 支持状态栏歌词自动避开前置摄像头挖孔（#783）
@@ -51,6 +52,7 @@
 ### Added
 
 - Import playlists from TXT files and automatically match songs
+- TXT playlist import supports switching between `Title - Artist` and `Artist - Title` line order, with an in-app link to [GoMusic · Playlist Export](https://music.unmeta.cn/) for obtaining TXT files
 - Option to turn off the text shadow for status bar lyrics (#783)
 - Adjustable horizontal position for status bar lyrics (#783)
 - Status bar lyrics now skip around the front camera cutout (#783)

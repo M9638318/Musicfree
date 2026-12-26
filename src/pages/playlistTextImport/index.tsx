@@ -24,6 +24,7 @@ import { firstNonBlank } from '@/utils/text';
 import { showActionSheetPanel } from '@/widgets/overlays/ActionSheetPanel';
 import { showAddToPlaylistPanel } from '@/widgets/overlays/AddToPlaylistPanel';
 
+import { ImportHelp, useOpenGoMusic } from './ImportHelp';
 import {
     clearMatchingResults,
     getMatchState,
@@ -35,6 +36,7 @@ import {
 } from './lib/backgroundMatch';
 import { parsePlaylistText } from './lib/parse';
 
+import type { PlaylistTextOrder } from './lib/parse';
 import type { MusicItem } from '@/types';
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
@@ -69,6 +71,8 @@ export default function PlaylistTextImportScreen() {
     const match = useSyncExternalStore(subscribeMatch, getMatchState);
     const [reading, setReading] = useState(false);
     const [error, setError] = useState<string>();
+    const [order, setOrder] = useState<PlaylistTextOrder>('title-artist');
+    const openGoMusic = useOpenGoMusic();
 
     const { status, fileName, tracks, results, completed } = match;
     const file = tracks.length > 0 ? { name: fileName, tracks } : undefined;
@@ -124,7 +128,7 @@ export default function PlaylistTextImportScreen() {
                 prepareFile('', []);
                 return;
             }
-            const parsed = parsePlaylistText(text);
+            const parsed = parsePlaylistText(text, order);
             if (parsed.length === 0) {
                 setError(t('playlistTextImport.noTracks'));
                 prepareFile('', []);
@@ -145,7 +149,21 @@ export default function PlaylistTextImportScreen() {
         } finally {
             setReading(false);
         }
-    }, [matching, reading, t]);
+    }, [matching, order, reading, t]);
+
+    const toggleOrder = useCallback(() => {
+        if (matching || reading) {
+            return;
+        }
+        setOrder(previous =>
+            previous === 'title-artist' ? 'artist-title' : 'title-artist',
+        );
+        if (tracks.length > 0) {
+            prepareFile('', []);
+            setError(undefined);
+            showToast(t('playlistTextImport.orderChanged'));
+        }
+    }, [matching, reading, t, tracks.length]);
 
     const openCandidatePicker = useCallback(
         (index: number) => {
@@ -217,6 +235,11 @@ export default function PlaylistTextImportScreen() {
                         onPress: selectFile,
                         disabled: reading || matching,
                     },
+                    {
+                        icon: 'external-link',
+                        label: t('playlistTextImport.howToGetTxt'),
+                        onPress: openGoMusic,
+                    },
                 ]}
             />
             <PaperPane width="list">
@@ -226,21 +249,30 @@ export default function PlaylistTextImportScreen() {
                     showsVerticalScrollIndicator={false}
                 >
                     {!file ? (
-                        <ContentUnavailable
-                            icon="list-music"
-                            title={error ?? t('playlistTextImport.emptyTitle')}
-                            description={t(
-                                'playlistTextImport.emptyDescription',
-                            )}
-                            action={{
-                                icon: 'import',
-                                label: reading
-                                    ? t('common.loading')
-                                    : t('playlistTextImport.chooseFile'),
-                                onPress: selectFile,
-                            }}
-                            style={styles.empty}
-                        />
+                        <>
+                            <ContentUnavailable
+                                icon="list-music"
+                                title={
+                                    error ?? t('playlistTextImport.emptyTitle')
+                                }
+                                description={t(
+                                    'playlistTextImport.emptyDescription',
+                                )}
+                                action={{
+                                    icon: 'import',
+                                    label: reading
+                                        ? t('common.loading')
+                                        : t('playlistTextImport.chooseFile'),
+                                    onPress: selectFile,
+                                }}
+                                style={styles.empty}
+                            />
+                            <ImportHelp
+                                order={order}
+                                disabled={reading || matching}
+                                onToggleOrder={toggleOrder}
+                            />
+                        </>
                     ) : (
                         <ContentColumn kind="list" style={styles.inner}>
                             <View style={styles.fileHeader}>
@@ -265,6 +297,15 @@ export default function PlaylistTextImportScreen() {
                                         })}
                                     </Text>
                                 </View>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    tone="neutral"
+                                    onPress={toggleOrder}
+                                    disabled={matching}
+                                >
+                                    {t('playlistTextImport.orderShort')}
+                                </Button>
                             </View>
 
                             {matching ? (
@@ -520,10 +561,7 @@ const styles = StyleSheet.create({
         gap: space.lg,
         paddingHorizontal: space.lg,
     },
-    empty: {
-        flex: 1,
-        minHeight: 360,
-    },
+    empty: { flex: 1, minHeight: 360 },
     fileHeader: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -536,10 +574,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         borderRadius: radius.md,
     },
-    fileInfo: {
-        flex: 1,
-        gap: space.xs,
-    },
+    fileInfo: { flex: 1, gap: space.xs },
     preview: {
         gap: space.sm,
         padding: space.md,
@@ -550,12 +585,8 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         paddingVertical: space.lg,
     },
-    summary: {
-        gap: space.xs,
-    },
-    actions: {
-        gap: space.sm,
-    },
+    summary: { gap: space.xs },
+    actions: { gap: space.sm },
     importButton: {
         width: '100%',
     },

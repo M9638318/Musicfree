@@ -6,6 +6,8 @@ export interface PlaylistTextTrack {
     album?: string;
 }
 
+export type PlaylistTextOrder = 'title-artist' | 'artist-title';
+
 const HEADER_CELLS = new Set([
     '歌名',
     '歌曲',
@@ -16,8 +18,18 @@ const HEADER_CELLS = new Set([
     'name',
 ]);
 
+const HEADER_FIRST_CELLS = new Set([
+    ...HEADER_CELLS,
+    '歌手',
+    '演唱者',
+    'artist',
+]);
+
 function cleanCell(value: string | undefined): string | undefined {
-    const cleaned = value?.trim().replace(/^['"“”‘’]|['"“”‘’]$/g, '').trim();
+    const cleaned = value
+        ?.trim()
+        .replace(/^['"“”‘’]|['"“”‘’]$/g, '')
+        .trim();
     return cleaned || undefined;
 }
 
@@ -40,8 +52,11 @@ function parseKeyValueLine(line: string): PlaylistTextTrack | undefined {
     };
 }
 
-/** 解析常见 TXT 歌单：纯歌名、歌名 - 歌手、Tab/竖线/斜线分列、键值行 */
-export function parsePlaylistText(text: string): PlaylistTextTrack[] {
+/** 解析常见 TXT 歌单：纯歌名、歌名 - 歌手 / 歌手 - 歌名、Tab/竖线/斜线分列、键值行 */
+export function parsePlaylistText(
+    text: string,
+    order: PlaylistTextOrder = 'title-artist',
+): PlaylistTextTrack[] {
     const tracks: PlaylistTextTrack[] = [];
     const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/);
 
@@ -88,24 +103,29 @@ export function parsePlaylistText(text: string): PlaylistTextTrack[] {
         let album: string | undefined;
         if (cells && cells.length > 1) {
             const first = cleanCell(cells[0]);
-            // 跳过带列标题的表头行。
-            if (first && HEADER_CELLS.has(first.toLowerCase())) {
+            // 跳过带列标题的表头行（歌名或歌手开头）。
+            if (first && HEADER_FIRST_CELLS.has(first.toLowerCase())) {
                 return;
             }
             title = first;
             artist = cleanCell(cells[1]);
             album = cleanCell(cells[2]);
+            if (order === 'artist-title') {
+                [title, artist] = [artist, title];
+            }
         } else {
             const split = line.match(/^(.+?)\s+[-–—]\s+(.+)$/);
             if (split) {
-                title = cleanCell(split[1]);
-                artist = cleanCell(split[2]);
+                const left = cleanCell(split[1]);
+                const right = cleanCell(split[2]);
+                title = order === 'artist-title' ? right : left;
+                artist = order === 'artist-title' ? left : right;
             } else {
                 title = cleanCell(line);
             }
         }
 
-        if (!title || HEADER_CELLS.has(title.toLowerCase())) {
+        if (!title || HEADER_FIRST_CELLS.has(title.toLowerCase())) {
             return;
         }
         tracks.push({ lineNumber: index + 1, title, artist, album });

@@ -899,7 +899,7 @@
         "menu": "Import playlist from TXT",
         "chooseFile": "Choose TXT file",
         "emptyTitle": "Import a TXT playlist",
-        "emptyDescription": "Choose a UTF-8 or UTF-16 TXT playlist. Supports one song per line and title - artist formats.",
+        "emptyDescription": "Choose a UTF-8 or UTF-16 TXT playlist. Supports one song per line, title - artist and artist - title formats.",
         "fileTooLarge": "TXT files must be no larger than 2 MB.",
         "encodingUnsupported": "Unsupported text encoding. Convert the TXT file to UTF-8 and try again. GBK/GB18030 are not supported.",
         "noTracks": "No songs were recognized. Check the TXT file.",
@@ -926,9 +926,18 @@
             "missing": "Not found / Unplayable"
         },
         "noCandidate": "No playable candidate found",
-        "addMatched": "Add {count} songs to a playlist",
-        "retryMatching": "Match again"
-    },
+    "addMatched": "Add {count} songs to a playlist",
+    "retryMatching": "Match again",
+    "howToGetTxt": "Export a TXT playlist from GoMusic",
+    "formatHint": "Need a TXT playlist? Open GoMusic Playlist Export (music.unmeta.cn), paste a public playlist link or Kugou code, pick the Title - Artist or Artist - Title format, download the TXT, and import it here. Plain titles, Tab/pipe/slash/comma columns and Title: ... Artist: ... lines are also supported.",
+    "orderTitle": "Choose line order",
+    "orderTitleFirst": "Title - Artist",
+    "orderArtistFirst": "Artist - Title",
+    "orderButton": "Line order: {order}",
+    "orderShort": "Line order",
+    "orderChanged": "Line order changed. Choose the TXT file again.",
+    "openLinkFailed": "Could not open the browser. Visit music.unmeta.cn manually."
+  },
     "history": {
         "title": "Recently played",
         "clear": "Clear",

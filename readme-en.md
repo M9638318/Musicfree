@@ -52,6 +52,7 @@ This project is licensed under AGPL 3.0. In addition:
 - **Plugin-based**: the app is only a player and **ships no music sources**. Online search, playback and playlist import all come from **plugins**; local music plays directly.
 - **What plugins can provide**: search (songs, albums, artists, playlists), playback, album and artist pages, charts, recommended playlists, comments, importing songs and playlists, lyrics, and more.
 - **Local music**: scan audio on the device and SD cards (including m4b audiobooks), browse by folder / album / artist, or open files from the system file manager with MusicFree.
+- **TXT playlist import** *(this fork)*: import a local TXT song list with background matching, playback checks and resumable progress. See [TXT playlist import](#txt-playlist-import) below.
 - **Lyrics**: cached lyrics, display of plugin-provided lyric translations, time offset, manual search and linking, and custom editing. Android supports a floating lyric card or a status-bar lyric line.
 - **Playback**: an in-house playback engine with an equalizer, sleep timer, playback speed, a mobile-data switch, automatic source fallback, and playing alongside other apps.
 - **Themes**: light / dark / follow system, plus multiple custom themes, each with its own colors and background image; the accent color can be picked from the theme's background image.
@@ -69,6 +70,40 @@ A plugin is a CommonJS module that implements the plugin protocol: search, playb
 To install a plugin, go to **Side drawer → Plugins → Add plugin (top right) → Install from URL / Install from File**. Both `.js` files and `.json` manifests are supported. Example plugins are available in [MusicFreePlugins](https://github.com/maotoumao/MusicFreePlugins) and can be installed from <https://raw.gitcode.com/maotoumao/MusicFreePlugins/raw/master/plugins.json>.
 
 See the [illustrated installation guide](https://musicfree.catcat.work/usage/mobile/install-plugin.html).
+
+## TXT playlist import
+
+This fork adds **Import playlist from TXT**: match a TXT song list from any platform into a MusicFree playlist in bulk.
+
+> [!TIP]
+> **Need a TXT file?** Use **[GoMusic · Playlist Export](https://music.unmeta.cn/)**: paste a public playlist link or Kugou code → check the song count → choose the `Title - Artist` or `Artist - Title` format → copy the result or download the TXT → import it here. No music account login is required; only the public playlist text is read. For playlists over 500 songs, enable "500 per batch".
+
+### How to use
+
+1. Install and enable at least one music source plugin (see **Plugins** above).
+2. Open **Side drawer → Import playlist from TXT**; the in-app **Export a TXT playlist from GoMusic** button opens <https://music.unmeta.cn/> directly.
+3. Choose the line order (`Title - Artist` or `Artist - Title`) matching your TXT, then pick the file.
+4. Tap **Match songs**: matching runs in the **background**, so you can leave the page; a toast notifies you when it finishes, and interrupted runs can be resumed.
+5. Each candidate is checked for a working audio URL and audio size, filtering out "found but unplayable" and ~30-second trial clips. Tap any row to pick another version.
+6. Tap **Add N songs to a playlist** to save.
+
+### Supported TXT formats
+
+- One song per line: `Title - Artist`, `Artist - Title` (switchable in the import screen), or titles only
+- Column-based: `Tab`, `|`, `/` or `,` separators with an optional third album column; header rows are skipped
+- Key-value lines: `Title: ... Artist: ... Album: ...`
+- Optional numbering / bullet prefixes; UTF-8 and UTF-16 encodings; up to 2 MB and 1000 songs per file
+
+### Companion features
+
+- **Auto-translate foreign lyrics**: when a plugin provides no translation, lyrics are translated into Simplified Chinese and cached locally; toggle in **Settings → Lyrics**.
+- **Auto-switch from trial clips**: if measured playback duration is much shorter than the nominal duration, the player looks for a full version from another plugin and notifies you; toggle in **Settings → Playback**.
+- **Recommended plugin subscriptions** (**Side drawer → Plugins → Subscription settings → +**):
+  - 7 common platforms: <https://hebijunge.github.io/musicfree-plugins/sub/githubio/main.json>
+  - Fastly mirror: <https://fastly.jsdelivr.net/gh/hebijunge/musicfree-plugins@master/sub/fastly/main.json>
+  - Official free plugin library: <https://gitee.com/maotoumao/MusicFreePlugins/raw/master/plugins.json>
+
+Ready-to-install Android APKs built from this fork are on the [Releases page](https://github.com/M9638318/Musicfree/releases).
 
 ## Download
 

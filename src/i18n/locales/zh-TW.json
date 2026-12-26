@@ -859,7 +859,7 @@
         "menu": "從 TXT 檔案匯入歌單",
         "chooseFile": "選擇 TXT 檔案",
         "emptyTitle": "匯入本機 TXT 歌單",
-        "emptyDescription": "選擇 UTF-8 或 UTF-16 編碼的 TXT 歌單。支援每行一首、歌名 - 歌手等常見格式。",
+        "emptyDescription": "選擇 UTF-8 或 UTF-16 編碼的 TXT 歌單。支援每行一首、歌名 - 歌手、歌手 - 歌名等常見格式。",
         "fileTooLarge": "TXT 檔案不能超過 2 MB",
         "encodingUnsupported": "無法識別檔案編碼，請將 TXT 轉為 UTF-8 後重試。目前不支援 GBK/GB18030。",
         "noTracks": "沒有辨識到歌曲，請檢查 TXT 檔案內容。",
@@ -886,9 +886,18 @@
             "missing": "找不到 / 無法播放"
         },
         "noCandidate": "找不到可播放的候選歌曲",
-        "addMatched": "新增 {count} 首至歌單",
-        "retryMatching": "重新比對"
-    },
+    "addMatched": "新增 {count} 首至歌單",
+    "retryMatching": "重新比對",
+    "howToGetTxt": "從 GoMusic 匯出 TXT 歌單",
+    "formatHint": "沒有 TXT 歌單？開啟 GoMusic · 歌單匯出（music.unmeta.cn），貼上公開歌單連結或酷狗碼，選擇「歌名 - 歌手」或「歌手 - 歌名」格式並下載 TXT，再回到這裡匯入。也支援僅歌名、Tab/豎線/斜線/逗號分欄與「歌名：… 歌手：…」行。",
+    "orderTitle": "選擇每行順序",
+    "orderTitleFirst": "歌名 - 歌手",
+    "orderArtistFirst": "歌手 - 歌名",
+    "orderButton": "行順序：{order}",
+    "orderShort": "行順序",
+    "orderChanged": "已切換行順序，請重新選擇 TXT 檔案",
+    "openLinkFailed": "無法開啟瀏覽器，請手動造訪 music.unmeta.cn"
+  },
     "history": {
         "title": "最近播放",
         "clear": "清空",
