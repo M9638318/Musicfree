@@ -876,15 +876,15 @@
         "matchInterrupted": "上次匹配未完成（已处理 {completed}/{total} 首），可继续匹配。",
         "continueMatching": "继续匹配",
         "resultSummary": "已匹配并选中 {matched}/{total} 首",
-        "resultDetails": "待确认 {review} 首 · 未找到 {missing} 首",
+        "resultDetails": "待确认 {review} 首 · 未找到或不可播放 {missing} 首",
         "clearMatch": "取消匹配",
         "chooseCandidate": "选择歌曲版本",
         "status": {
             "matched": "已匹配",
             "review": "待确认",
-            "missing": "未找到"
+            "missing": "未找到 / 不可播放"
         },
-        "noCandidate": "没有找到候选歌曲",
+        "noCandidate": "没有找到可播放的候选歌曲",
         "addMatched": "添加 {count} 首到歌单",
         "retryMatching": "重新匹配"
     },
@@ -1794,6 +1794,8 @@
             "section": "歌词",
             "autoSearch": "歌词缺失时自动搜索",
             "autoSearchHint": "当前音源没有歌词时，按插件顺序从其他已启用插件查找相似歌曲的歌词",
+            "autoTranslate": "自动翻译外文歌词",
+            "autoTranslateHint": "音源未提供译文时，自动把外文歌词翻成简体中文并缓存在本机",
             "floatingLyric": "显示悬浮歌词",
             "floatingLyricSettings": "悬浮歌词设置"
         },

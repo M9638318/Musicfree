@@ -22,6 +22,11 @@ export function LyricSection(): ReactElement {
                 label={t('settings.lyric.autoSearch')}
                 description={t('settings.lyric.autoSearchHint')}
             />
+            <SwitchRow
+                configKey="lyric.autoTranslate"
+                label={t('settings.lyric.autoTranslate')}
+                description={t('settings.lyric.autoTranslateHint')}
+            />
             {Platform.OS === 'android' ? <AndroidFloatingLyricRows /> : null}
         </Section>
     );

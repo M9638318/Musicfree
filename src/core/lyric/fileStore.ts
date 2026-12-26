@@ -41,6 +41,15 @@ const CUSTOM_DIR = `${lyricDir}/custom`;
  */
 const CACHE_DIR = `${lyricDir}/cache-v3`;
 
+/**
+ * 自动翻译的译文缓存：按「原文正文 + 目标语言」的摘要命名，与歌曲身份无关
+ * 可随时重新联网取回，故按 mtime 近似 LRU 淘汰
+ */
+const TRANSLATION_DIR = `${lyricDir}/translation-v1`;
+const TRANSLATION_MAX_ENTRIES = 2000;
+const TRANSLATION_MAX_BYTES = 16 * 1024 * 1024;
+const TRANSLATION_PRUNE_TARGET_RATIO = 0.8;
+
 /** 缓存条数上限 */
 const CACHE_MAX_ENTRIES = 5000;
 /**
@@ -319,6 +328,103 @@ export async function pruneLyricCache(): Promise<void> {
     ]) {
         // 条目刚从 readDir 拿到，直接删不必再 exists 一次（省掉一半过桥调用）
         await unlink(`${CACHE_DIR}/${entry.name}`).catch(() => undefined);
+    }
+}
+
+/**
+ * 读自动翻译的译文缓存；内容损坏或行数与原文不符都当未命中
+ * 命中时 touch mtime，使淘汰按「最近使用」优先保留
+ */
+export async function readCachedTranslation(
+    key: string,
+    expectedLines: number,
+): Promise<string[] | null> {
+    const path = `${TRANSLATION_DIR}/${key}.json`;
+    try {
+        if (!(await exists(path))) {
+            return null;
+        }
+        const raw = await readFile(path, 'utf8');
+        const parsed: unknown = JSON.parse(raw);
+        if (
+            !Array.isArray(parsed) ||
+            parsed.length !== expectedLines ||
+            parsed.some(item => typeof item !== 'string')
+        ) {
+            return null;
+        }
+        await touch(path, new Date()).catch(() => undefined);
+        return parsed as string[];
+    } catch {
+        return null;
+    }
+}
+
+/** 写自动翻译的译文缓存并按近似 LRU 淘汰；写失败只影响下次是否重新联网 */
+export async function writeCachedTranslation(
+    key: string,
+    translations: readonly string[],
+): Promise<void> {
+    try {
+        await ensureDir(TRANSLATION_DIR);
+        await writeFile(
+            `${TRANSLATION_DIR}/${key}.json`,
+            JSON.stringify(translations),
+            'utf8',
+        );
+        await pruneTranslationCache();
+    } catch {
+        return;
+    }
+}
+
+/** 译文缓存淘汰，策略与歌词缓存一致（条数、总字节双上限，按 mtime 最旧优先） */
+async function pruneTranslationCache(): Promise<void> {
+    let entries;
+    try {
+        entries = await readDir(TRANSLATION_DIR);
+    } catch {
+        return;
+    }
+    const files = entries.filter(
+        entry => entry.isFile() && TEXT_NAME.test(entry.name),
+    );
+    let total = 0;
+    const items: { path: string; size: number; mtime: number }[] = [];
+    for (const entry of files) {
+        const size = sizeOf(entry);
+        total += size;
+        items.push({
+            path: `${TRANSLATION_DIR}/${entry.name}`,
+            size,
+            mtime: entry.mtime?.getTime() ?? 0,
+        });
+    }
+    if (
+        items.length <= TRANSLATION_MAX_ENTRIES &&
+        total <= TRANSLATION_MAX_BYTES
+    ) {
+        return;
+    }
+    items.sort((a, b) => a.mtime - b.mtime);
+    let toRemove = Math.max(
+        0,
+        items.length -
+            Math.floor(
+                TRANSLATION_MAX_ENTRIES * TRANSLATION_PRUNE_TARGET_RATIO,
+            ),
+    );
+    let bytes = total;
+    for (const item of items) {
+        if (
+            toRemove <= 0 &&
+            bytes <= TRANSLATION_MAX_BYTES * TRANSLATION_PRUNE_TARGET_RATIO
+        ) {
+            break;
+        }
+        await unlink(item.path).catch(() => undefined);
+        bytes -= item.size;
+        toRemove -= 1;
     }
 }
 

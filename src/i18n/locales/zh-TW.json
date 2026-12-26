@@ -876,15 +876,15 @@
         "matchInterrupted": "上次比對未完成（已處理 {completed}/{total} 首），可繼續比對。",
         "continueMatching": "繼續比對",
         "resultSummary": "已比對並選取 {matched}/{total} 首",
-        "resultDetails": "待確認 {review} 首 · 找不到 {missing} 首",
+        "resultDetails": "待確認 {review} 首 · 找不到或無法播放 {missing} 首",
         "clearMatch": "取消比對",
         "chooseCandidate": "選擇歌曲版本",
         "status": {
             "matched": "已比對",
             "review": "待確認",
-            "missing": "找不到"
+            "missing": "找不到 / 無法播放"
         },
-        "noCandidate": "找不到候選歌曲",
+        "noCandidate": "找不到可播放的候選歌曲",
         "addMatched": "新增 {count} 首至歌單",
         "retryMatching": "重新比對"
     },
@@ -1794,6 +1794,8 @@
             "section": "歌詞",
             "autoSearch": "歌詞缺失時自動搜尋",
             "autoSearchHint": "目前音源沒有歌詞時，依插件順序從其他已啟用插件尋找相似歌曲的歌詞",
+            "autoTranslate": "自動翻譯外文歌詞",
+            "autoTranslateHint": "音源未提供譯文時，自動將外文歌詞翻成簡體中文並快取在本機",
             "floatingLyric": "顯示懸浮歌詞",
             "floatingLyricSettings": "懸浮歌詞設定"
         },

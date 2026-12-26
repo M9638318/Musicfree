@@ -1,5 +1,7 @@
 import { minDistance } from '@/utils/text';
 
+import { filterPlayableCandidates } from './playability';
+
 import type { PlaylistTextTrack } from './parse';
 import type { Plugin } from '@/core/plugin';
 import type { MusicItem } from '@/types';
@@ -152,8 +154,22 @@ export function buildTrackMatch(
     return { track, candidates, status: 'review' };
 }
 
+/** 只保留能拿到播放地址的候选，再按匹配分数决定是否自动确认 */
+async function buildVerifiedMatch(
+    track: PlaylistTextTrack,
+    items: readonly MusicItem[],
+    plugins: readonly Plugin[],
+): Promise<PlaylistTrackMatch> {
+    const ranked = rankMusicCandidates(track, items);
+    const playable = await filterPlayableCandidates(
+        ranked.map(candidate => candidate.item),
+        plugins,
+    );
+    return buildTrackMatch(track, playable);
+}
+
 /**
- * 有界并发地搜索已启用插件；先用「歌名 + 歌手」，低分时再用纯歌名补搜。
+ * 有界并发地搜索已启用插件；先用「歌名 + 歌手」，低分时再用纯歌名补搜，并校验候选能否播放。
  * 传入 initialResults 时跳过已完成的曲目，供后台匹配断点续跑。
  */
 export async function matchPlaylistTracks(
@@ -208,11 +224,11 @@ export async function matchPlaylistTracks(
 
             const query = [track.title, track.artist].filter(Boolean).join(' ');
             let items = await search(query);
-            let match = buildTrackMatch(track, items);
+            let match = await buildVerifiedMatch(track, items, plugins);
             if (match.status !== 'matched') {
                 const titleOnlyItems = await search(track.title);
                 items = [...items, ...titleOnlyItems];
-                match = buildTrackMatch(track, items);
+                match = await buildVerifiedMatch(track, items, plugins);
             }
             results[index] = match;
             completed += 1;

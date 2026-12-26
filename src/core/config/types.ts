@@ -88,6 +88,8 @@ export interface ConfigSchema {
     'lyric.fontSize': 'small' | 'standard' | 'large' | 'xlarge';
     /** 显示译文；歌词画布与悬浮歌词共用同一真相，由歌词页的「翻译」开关写入 */
     'lyric.showTranslation': boolean;
+    /** 插件未提供译文时，自动把外文歌词翻成简体中文并缓存 */
+    'lyric.autoTranslate': boolean;
     /** 显示音译（歌词画布的原文上方）；由歌词页的「音译」开关写入 */
     'lyric.showRomanization': boolean;
 
@@ -233,7 +235,8 @@ export const configDefaults: Partial<ConfigSchema> = {
     'basic.downloadPath': '',
     'lyric.autoSearchLyric': false,
     'lyric.fontSize': 'standard',
-    'lyric.showTranslation': false,
+    'lyric.showTranslation': true,
+    'lyric.autoTranslate': true,
     'lyric.showRomanization': false,
     'floatingLyric.enabled': false,
     'floatingLyric.mode': 'desktop',
@@ -342,6 +345,7 @@ export const configRules = {
     'lyric.autoSearchLyric': isBoolean,
     'lyric.fontSize': oneOf('small', 'standard', 'large', 'xlarge'),
     'lyric.showTranslation': isBoolean,
+    'lyric.autoTranslate': isBoolean,
     'lyric.showRomanization': isBoolean,
     'floatingLyric.enabled': isBoolean,
     'floatingLyric.mode': oneOf('desktop', 'statusBar'),

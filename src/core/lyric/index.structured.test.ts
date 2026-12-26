@@ -25,6 +25,8 @@ import type { LyricOverride, MediaRef, MusicItem, RawLyric } from '@/types';
 
 jest.mock('./fileStore', () => ({
     readCachedLyric: jest.fn(async () => ({ kind: 'absent' })),
+    readCachedTranslation: jest.fn(async () => null),
+    writeCachedTranslation: jest.fn(async () => undefined),
     readCustomLyric: jest.fn(async () => null),
     writeCustomLyric: jest.fn(async () => undefined),
     writeCachedLyric: jest.fn(async () => undefined),

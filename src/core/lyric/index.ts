@@ -13,13 +13,20 @@ import {
 import { clampToMaxLength } from '@/utils/text';
 
 import {
+    needsTranslation,
+    translationCacheKey,
+    translateLyricLines,
+} from './autoTranslate';
+import {
     deleteCustomLyric,
     pruneCustomLyricTemps,
     pruneLyricCache,
     readCachedLyric,
+    readCachedTranslation,
     readCustomLyric,
     writeCachedLyric,
     writeCachedMiss,
+    writeCachedTranslation,
     writeCustomLyric,
 } from './fileStore';
 import { canFetchLyric } from './legacyCompat';
@@ -107,6 +114,19 @@ interface ResolvedLyric {
     origin: LyricOrigin;
 }
 
+/** 把与 lines 等长的译文逐行并回歌词行；保留插件自带的译文 */
+function withTranslations(
+    lines: ParsedLyric,
+    translations: readonly string[],
+): ParsedLyric {
+    return lines.map((line, index) => {
+        const translation = translations[index];
+        return translation && line.translation === undefined
+            ? { ...line, translation }
+            : line;
+    });
+}
+
 /**
  * 由存储的覆盖标记推出来源，用于取词落地前先标注 loading 态
  *
@@ -176,7 +196,7 @@ export class Lyric implements ILyric {
         this.#player.subscribeCurrentMusic(this.#handleCurrentMusic);
         this.#player.subscribeProgress(this.#handleProgress);
         this.#config.subscribe(
-            ['lyric.autoSearchLyric'],
+            ['lyric.autoSearchLyric', 'lyric.autoTranslate'],
             this.#handleAutoSearchConfigChange,
         );
         // 淘汰上次会话攒下的超量缓存；单次会话新增的量远到不了上限，故只在启动清一次
@@ -281,18 +301,37 @@ export class Lyric implements ILyric {
         if (generation !== this.#generation) {
             return;
         }
-        this.#lines = lines;
+        const sourceTexts = lines.map(line => line.text);
+        const hasOwnTranslation = lines.some(
+            line => line.translation !== undefined,
+        );
+        const autoTranslate = this.#config.get('lyric.autoTranslate') ?? true;
+        const cacheKey =
+            !hasOwnTranslation && autoTranslate && needsTranslation(sourceTexts)
+                ? translationCacheKey(sourceTexts.join('\n'))
+                : null;
+        // 命中缓存：译文与原文一起发布，首屏就能看到译文
+        let displayLines = lines;
+        if (cacheKey) {
+            const cached = await readCachedTranslation(cacheKey, lines.length);
+            if (cached && generation === this.#generation) {
+                displayLines = withTranslations(lines, cached);
+            }
+        }
+        this.#lines = displayLines;
         this.#metaOffset = meta.offset ?? 0;
         this.#userOffset = this.#mediaMeta.getLyricOffset(item);
         this.#timed = timed;
         this.#publishOffset();
-        this.#status = lines.length > 0 ? 'loaded' : 'unavailable';
+        this.#status = displayLines.length > 0 ? 'loaded' : 'unavailable';
         setLyricState({
             status: this.#status,
-            lines,
+            lines: displayLines,
             meta,
-            hasTranslation: lines.some(line => line.translation !== undefined),
-            hasRomanization: lines.some(
+            hasTranslation: displayLines.some(
+                line => line.translation !== undefined,
+            ),
+            hasRomanization: displayLines.some(
                 line => line.romanization !== undefined,
             ),
             timed,
@@ -302,6 +341,58 @@ export class Lyric implements ILyric {
         if (timed) {
             this.#syncLine(this.#player.getProgress().position);
         }
+        // 未命中缓存：先展示原文，后台取译文后再原地更新同一份状态（不切歌、不重取词）
+        if (cacheKey && displayLines === lines) {
+            this.#autoTranslateCurrent(
+                generation,
+                lines,
+                meta,
+                timed,
+                origin,
+                cacheKey,
+            );
+        }
+    }
+
+    /** 后台翻译当前歌词；完成后仅更新译文轨道并重新发布状态，失败则安静保留原文 */
+    #autoTranslateCurrent(
+        generation: number,
+        lines: ParsedLyric,
+        meta: LyricMeta,
+        timed: boolean,
+        origin: LyricOrigin,
+        cacheKey: string,
+    ): void {
+        void translateLyricLines(lines.map(line => line.text)).then(
+            translations => {
+                if (
+                    !translations ||
+                    generation !== this.#generation ||
+                    this.#lines !== lines
+                ) {
+                    return;
+                }
+                void writeCachedTranslation(cacheKey, translations);
+                const translated = withTranslations(lines, translations);
+                this.#lines = translated;
+                setLyricState({
+                    status: this.#status,
+                    lines: translated,
+                    meta,
+                    hasTranslation: translated.some(
+                        line => line.translation !== undefined,
+                    ),
+                    hasRomanization: translated.some(
+                        line => line.romanization !== undefined,
+                    ),
+                    timed,
+                    origin,
+                });
+                if (timed) {
+                    this.#syncLine(this.#player.getProgress().position);
+                }
+            },
+        );
     }
 
     /** 当前曲本源无词时，按用户插件顺序从其它歌词源找第一份可靠匹配 */
@@ -387,7 +478,13 @@ export class Lyric implements ILyric {
         const shouldReload = enabled
             ? this.#status === 'unavailable'
             : this.#autoSearchGeneration === this.#generation;
-        if (shouldReload) {
+        const autoTranslate = this.#config.get('lyric.autoTranslate') ?? true;
+        const shouldTranslate =
+            autoTranslate &&
+            this.#status === 'loaded' &&
+            !this.#lines.some(line => line.translation !== undefined) &&
+            needsTranslation(this.#lines.map(line => line.text));
+        if (shouldReload || shouldTranslate) {
             this.#refetchIfCurrent(current).catch(() => {});
         }
     };

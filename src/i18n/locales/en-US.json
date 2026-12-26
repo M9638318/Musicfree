@@ -916,15 +916,15 @@
         "matchInterrupted": "Previous matching was interrupted ({completed}/{total} processed). You can continue.",
         "continueMatching": "Continue matching",
         "resultSummary": "{matched}/{total} songs matched and selected",
-        "resultDetails": "{review} need review · {missing} not found",
+        "resultDetails": "{review} need review · {missing} not found or unplayable",
         "clearMatch": "Clear match",
         "chooseCandidate": "Choose a song version",
         "status": {
             "matched": "Matched",
             "review": "Review",
-            "missing": "Not found"
+            "missing": "Not found / Unplayable"
         },
-        "noCandidate": "No candidate found",
+        "noCandidate": "No playable candidate found",
         "addMatched": "Add {count} songs to a playlist",
         "retryMatching": "Match again"
     },
@@ -1936,6 +1936,8 @@
             "section": "Lyrics",
             "autoSearch": "Search for missing lyrics automatically",
             "autoSearchHint": "When the current source has no lyrics, searches other enabled plugins in order for a matching song",
+            "autoTranslate": "Translate foreign lyrics automatically",
+            "autoTranslateHint": "When the source provides no translation, translates foreign lyrics into Simplified Chinese and caches them on this device",
             "floatingLyric": "Show floating lyrics",
             "floatingLyricSettings": "Floating lyrics settings"
         },
