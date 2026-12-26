@@ -109,11 +109,11 @@
 
 ## 下载
 
-本分支自行构建的 Android 安装包在 **[本项目 Releases](https://github.com/M9638318/Musicfree/releases)** 发布，目前最新为 `v1.0.3-txt-import`：
+本分支自行构建的 Android 安装包在 **[本项目 Releases](https://github.com/M9638318/Musicfree/releases)** 发布，目前最新为 `v1.0.4-txt-import`：
 
-- 直接下载：[MusicFree-v1.0.3-txt-import-arm64-v8a.apk](https://github.com/M9638318/Musicfree/releases/download/v1.0.3-txt-import/MusicFree-v1.0.3-txt-import-arm64-v8a.apk)
-- 校验文件：[SHA256SUMS.txt](https://github.com/M9638318/Musicfree/releases/download/v1.0.3-txt-import/SHA256SUMS.txt)
-- SHA256：`dd10fa2922347686dd67a9ff4d6fdd286fcccd7c92c864681c31d99db4bc55aa`
+- 直接下载：[MusicFree-v1.0.4-txt-import-arm64-v8a.apk](https://github.com/M9638318/Musicfree/releases/download/v1.0.4-txt-import/MusicFree-v1.0.4-txt-import-arm64-v8a.apk)
+- 校验文件：[SHA256SUMS.txt](https://github.com/M9638318/Musicfree/releases/download/v1.0.4-txt-import/SHA256SUMS.txt)
+- SHA256：`5e0c9e2fd414a856e9c675793ae7a3aa958dff42578681ed5e3352d6daf4cfc0`
 
 说明：仅提供 arm64-v8a 的 release 包，使用仓库自带 debug.keystore 签名，可覆盖安装此前同签名版本；若系统提示签名冲突，请先卸载旧版再安装。上游原版（含 HarmonyOS 等）请前往 [上游发布页](https://github.com/maotoumao/MusicFree/releases)。
 
