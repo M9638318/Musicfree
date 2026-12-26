@@ -425,6 +425,19 @@ function provideAudioEffect(instance: IAudioEffect): void {
 
 export { AudioEffect, audioEffect, provideAudioEffect };
 export {
+    provideSystemEqualizer,
+    SystemEqualizer,
+    systemEqualizer,
+    useSystemEqAvailable,
+    useSystemEqBands,
+    useSystemEqEnabled,
+    useSystemEqGains,
+    useSystemEqPreset,
+    useSystemEqPresets,
+    useSystemEqStatus,
+} from './systemEqualizer';
+export type { SystemEqBandMeta, SystemEqStatus } from './systemEqualizer';
+export {
     useAudioEffectActive,
     useAudioEffectAvailable,
     useCurrentEffect,

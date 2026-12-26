@@ -363,10 +363,34 @@
         "unavailable": {
             "unsupported": "此设备不支持音效",
             "unlicensed": "当前安装包不支持音效",
-            "unlicensedHint": "请安装官方版本后使用",
+            "unlicensedHint": "此安装包非官方签名，且设备未提供系统均衡器；可安装官方版本使用音效",
             "missing": "音效组件缺失，暂时无法使用",
             "missingHint": "重新安装 App 后再试",
             "originalPlayback": "歌曲仍会以原声播放"
+        },
+        "systemEq": {
+            "title": "系统均衡器",
+            "hint": "当前安装包不是官方签名，官方音效引擎不可用，已自动切换为 Android 系统均衡器（功能取决于设备支持）。",
+            "presetLabel": "预设",
+            "custom": "自定义",
+            "reset": "重置",
+            "a11y": {
+                "band": "{freq} 频段",
+                "curveGroup": "均衡器预设",
+                "toggle": "系统均衡器开关",
+                "reset": "重置均衡器"
+            },
+            "presets": {
+                "normal": "标准",
+                "classical": "古典",
+                "dance": "舞曲",
+                "folk": "民谣",
+                "heavyMetal": "重金属",
+                "hipHop": "嘻哈",
+                "jazz": "爵士",
+                "pop": "流行",
+                "rock": "摇滚"
+            }
         },
         "equalizer": {
             "title": "均衡器",

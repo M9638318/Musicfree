@@ -363,10 +363,34 @@
         "unavailable": {
             "unsupported": "此裝置不支援音效",
             "unlicensed": "目前安裝包不支援音效",
-            "unlicensedHint": "請安裝官方版本後使用",
+            "unlicensedHint": "此安裝包非官方簽名，且裝置未提供系統等化器；可安裝官方版本使用音效",
             "missing": "音效元件缺失，暫時無法使用",
             "missingHint": "重新安裝 App 後再試",
             "originalPlayback": "歌曲仍會以原聲播放"
+        },
+        "systemEq": {
+            "title": "系統等化器",
+            "hint": "目前安裝包不是官方簽名，官方音效引擎無法使用，已自動切換為 Android 系統等化器（功能取決於裝置支援）。",
+            "presetLabel": "預設",
+            "custom": "自訂",
+            "reset": "重設",
+            "a11y": {
+                "band": "{freq} 頻段",
+                "curveGroup": "等化器預設",
+                "toggle": "系統等化器開關",
+                "reset": "重設等化器"
+            },
+            "presets": {
+                "normal": "標準",
+                "classical": "古典",
+                "dance": "舞曲",
+                "folk": "民謠",
+                "heavyMetal": "重金屬",
+                "hipHop": "嘻哈",
+                "jazz": "爵士",
+                "pop": "流行",
+                "rock": "搖滾"
+            }
         },
         "equalizer": {
             "title": "等化器",

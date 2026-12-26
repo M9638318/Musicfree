@@ -5,7 +5,12 @@
 
 import { AppUpdate, provideAppUpdate } from '@/core/appUpdate';
 import { AppWidget, provideAppWidget } from '@/core/appWidget';
-import { AudioEffect, provideAudioEffect } from '@/core/audioEffect';
+import {
+    AudioEffect,
+    provideAudioEffect,
+    provideSystemEqualizer,
+    SystemEqualizer,
+} from '@/core/audioEffect';
 import { Backup, provideBackup } from '@/core/backup';
 import { Cast, provideCast } from '@/core/cast';
 import { Config, provideConfig } from '@/core/config';
@@ -119,6 +124,8 @@ export function assembleContainer(): void {
         isPlaying: () => player.getPlaybackState() === PlaybackState.Playing,
     });
     provideAudioEffect(audioEffect);
+    // 系统均衡器（非官方签名包的回退方案）：只依赖 config；setup 由音效页在引擎不可用时触发
+    provideSystemEqualizer(new SystemEqualizer({ config }));
 
     // —— 投放：config 记上次设备；播放链路在原生，不依赖 player ——
     provideCast(new Cast({ config }));

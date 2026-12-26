@@ -1,5 +1,5 @@
 import { useRoute, type RouteProp } from '@react-navigation/native';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,7 +8,12 @@ import { PaperPane } from '@/components/layout/PaperPane';
 import { Screen } from '@/components/layout/Screen';
 import { Loading } from '@/components/ui/Loading';
 import { Tabs } from '@/components/ui/Tabs';
-import { useAudioEffectAvailable, useEngineStatus } from '@/core/audioEffect';
+import {
+    systemEqualizer,
+    useAudioEffectAvailable,
+    useEngineStatus,
+    useSystemEqStatus,
+} from '@/core/audioEffect';
 import { useHasCurrentMusic } from '@/core/player';
 import { layout, space } from '@/design';
 import { useBackAction } from '@/hooks/useBackAction';
@@ -20,6 +25,7 @@ import { MusicBar } from '@/widgets/MusicBar';
 import { EffectSection } from './components/EffectSection';
 import { EqualizerSection } from './components/EqualizerSection';
 import { PacksTab } from './components/PacksTab';
+import { SystemEqualizerSection } from './components/SystemEqualizerSection';
 import { UnavailableNotice } from './components/UnavailableNotice';
 import { useAudioEffectTab } from './hooks/useAudioEffectTab';
 import { useExportCurrent } from './hooks/useExportCurrent';
@@ -69,11 +75,22 @@ export default function AudioEffectScreen() {
         [t],
     );
 
+    // 非官方签名包（unlicensed）：尝试改用 Android 系统均衡器；设备也不支持时才显示不可用提示
+    const sysEqStatus = useSystemEqStatus();
+    useEffect(() => {
+        if (status === 'unlicensed') {
+            systemEqualizer.setup().catch(() => {});
+        }
+    }, [status]);
+    const sysEqReady = status === 'unlicensed' && sysEqStatus === 'ready';
+
     // available 在 setup 时同步落定（iOS 恒 false）；引擎探测随后才出结果，探测中给加载态而不是「不支持」
     const unavailable = !available
         ? 'unsupported'
-        : status === 'unlicensed' || status === 'missing'
+        : status === 'missing'
         ? status
+        : status === 'unlicensed' && sysEqStatus === 'unsupported'
+        ? 'unlicensed'
         : null;
     const ready = !unavailable && status === 'ready';
     // MusicBar 在场时它承接底部安全区；缺席时内容自让出
@@ -93,6 +110,16 @@ export default function AudioEffectScreen() {
                         reason={unavailable}
                         onBack={back.onPress}
                     />
+                ) : sysEqReady ? (
+                    <PaperPane width="reading">
+                        <ScrollView
+                            style={styles.pane}
+                            contentContainerStyle={styles.eqContent}
+                            showsVerticalScrollIndicator={false}
+                        >
+                            <SystemEqualizerSection />
+                        </ScrollView>
+                    </PaperPane>
                 ) : !ready ? (
                     <Loading variant="fullscreen" />
                 ) : (

@@ -172,6 +172,15 @@ describe('配置值域校验', () => {
             true,
         );
         expect(config.isValid('audioEffect.eqGains', [0, 'x'])).toBe(false);
+        expect(
+            config.isValid('audioEffect.systemEqGains', [0, -300, 500]),
+        ).toBe(true);
+        expect(config.isValid('audioEffect.systemEqGains', [0, 'x'])).toBe(
+            false,
+        );
+        expect(config.isValid('audioEffect.systemEqPreset', 'Rock')).toBe(true);
+        expect(config.isValid('audioEffect.systemEqPreset', '')).toBe(false);
+        expect(config.isValid('audioEffect.systemEqEnabled', true)).toBe(true);
 
         expect(
             config.isValid('plugin.subscribeUrl', [

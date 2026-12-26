@@ -232,6 +232,10 @@ const SETTINGS_WHITELIST: readonly Exclude<
     'floatingLyric.statusBar.textShadow',
     'audioEffect.eq',
     'audioEffect.effect',
+    'audioEffect.systemEqEnabled',
+    'audioEffect.systemEqGains',
+    'audioEffect.systemEqPreset',
+    'audioEffect.systemEqCustomGains',
 ];
 
 /** 缺省导出集 = 全部段 */

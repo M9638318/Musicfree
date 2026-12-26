@@ -138,6 +138,16 @@ export interface ConfigSchema {
     'audioEffect.eqCustomGains': number[];
     // 以上四个是旧系统均衡器的键：保留不删（wire 冻结），由 core/audioEffect 的 legacyEq 一次性迁移后不再读
 
+    // —— 系统均衡器（本分支新增；非官方签名包在官方音效引擎不可用时回退用 Android 系统均衡器）——
+    /** 系统均衡器开关；关 = 旁路（增益保留） */
+    'audioEffect.systemEqEnabled': boolean;
+    /** 各频段增益（millibel，按频段序号）；设备段数不匹配时回落拉平 */
+    'audioEffect.systemEqGains': number[];
+    /** 选中的系统预设英文原名；缺省 = 自定义（手动调过增益） */
+    'audioEffect.systemEqPreset': string;
+    /** 自定义槽：套预设前快照的自定义曲线；切回自定义时恢复，缺省 / 段数不符则全 0 */
+    'audioEffect.systemEqCustomGains': number[];
+
     // —— 音效（自研音效链；读回由 core/audioEffect 再做一遍细校验）——
     /** 均衡器：10 段增益（dB）、选中的均衡预设（缺省 = 自定义）、切到预设前的自定义曲线快照 */
     'audioEffect.eq': {
@@ -257,6 +267,8 @@ export const configDefaults: Partial<ConfigSchema> = {
     'sessionLyric.enabled': false,
     // audioEffect.eqEnabled 默认关；eqGains/eqPreset 不列默认 → 读回 undefined，setup 按设备段数拉平并落库
     'audioEffect.eqEnabled': false,
+    // 系统均衡器（本分支回退方案）：默认关；gains / preset / customGains 不列默认，由 setup 按设备段数落库
+    'audioEffect.systemEqEnabled': false,
     // audioEffect.eq / effect / boost / packs 不列默认：读回 undefined 时由 core/audioEffect 回落平直 / 无 / 0 / 重建
     // 睡眠场景里几分钟误差无代价、被切醒有，故默认不中断歌曲
     // lastCustomMinutes 不列默认 → 未用过自定义时读回 undefined，面板不显示「上次」
@@ -374,6 +386,16 @@ export const configRules = {
     'audioEffect.eqCustomGains': (
         value: unknown,
     ): value is ConfigSchema['audioEffect.eqCustomGains'] =>
+        Array.isArray(value) && value.every(isFiniteNumber),
+    'audioEffect.systemEqEnabled': isBoolean,
+    'audioEffect.systemEqGains': (
+        value: unknown,
+    ): value is ConfigSchema['audioEffect.systemEqGains'] =>
+        Array.isArray(value) && value.every(isFiniteNumber),
+    'audioEffect.systemEqPreset': isNonEmptyString,
+    'audioEffect.systemEqCustomGains': (
+        value: unknown,
+    ): value is ConfigSchema['audioEffect.systemEqCustomGains'] =>
         Array.isArray(value) && value.every(isFiniteNumber),
     'audioEffect.eq': (
         value: unknown,

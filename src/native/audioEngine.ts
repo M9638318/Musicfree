@@ -12,6 +12,7 @@ import type {
     FxStats,
     SetupOptions,
     RemotePayload,
+    SystemEqBand,
 } from './specs/NativeAudioEngine';
 
 // DTO 直接 re-export（不重定义，避免第二真相源）
@@ -23,6 +24,7 @@ export type {
     SetupOptions,
     NotificationOptions,
     RemotePayload,
+    SystemEqBand,
 } from './specs/NativeAudioEngine';
 
 /** 播放状态（spec 里是裸 string，这里回填语义 enum） */
@@ -247,6 +249,14 @@ export const audioEngine = {
         Native.fxSetParam(nodeId, param, value),
     fxGetStats: (): Promise<FxStats> => Native.fxGetStats(),
     fxGetBuiltins: (): Promise<string> => Native.fxGetBuiltins(),
+
+    eqGetBands: (): Promise<SystemEqBand[]> => Native.eqGetBands(),
+    eqSetBandGain: (index: number, millibel: number): Promise<void> =>
+        Native.eqSetBandGain(index, millibel),
+    eqSetEnabled: (enabled: boolean): Promise<void> =>
+        Native.eqSetEnabled(enabled),
+    eqGetPresets: (): Promise<string[]> => Native.eqGetPresets(),
+    eqUsePreset: (name: string): Promise<void> => Native.eqUsePreset(name),
 
     // —— 事件：解包 payload、返回退订 ——
     onStateChange: (cb: (state: PlaybackState) => void): Unsubscribe => {

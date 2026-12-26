@@ -255,6 +255,50 @@ class NativeAudioEngineModule(private val reactContext: ReactApplicationContext)
         promise.resolve(m)
     }
 
+    // —— Android 系统均衡器（非官方签名包的回退方案）——
+
+    override fun eqGetBands(promise: Promise) {
+        AudioEngine.eqGetBands { bands ->
+            val arr = Arguments.createArray()
+            bands.forEach { b ->
+                val m = Arguments.createMap()
+                m.putInt("index", b.index)
+                m.putInt("centerFreq", b.centerFreq)
+                m.putInt("gain", b.gain)
+                m.putInt("minGain", b.minGain)
+                m.putInt("maxGain", b.maxGain)
+                arr.pushMap(m)
+            }
+            promise.resolve(arr)
+        }
+    }
+
+    override fun eqSetBandGain(index: Double, millibel: Double, promise: Promise) {
+        if (!index.isFinite() || index < 0 || index % 1.0 != 0.0 || !millibel.isFinite()) {
+            promise.reject(ERR_EQ_ARG, "invalid equalizer band $index / gain $millibel")
+            return
+        }
+        AudioEngine.eqSetBandGain(index.toInt(), millibel.toInt()) { written ->
+            if (written) promise.resolve(null) else promise.reject(ERR_EQ_WRITE, "equalizer band $index not written")
+        }
+    }
+
+    override fun eqSetEnabled(enabled: Boolean, promise: Promise) {
+        AudioEngine.eqSetEnabled(enabled) { promise.resolve(null) }
+    }
+
+    override fun eqGetPresets(promise: Promise) {
+        AudioEngine.eqGetPresets { presets ->
+            val arr = Arguments.createArray()
+            presets.forEach { arr.pushString(it) }
+            promise.resolve(arr)
+        }
+    }
+
+    override fun eqUsePreset(name: String, promise: Promise) {
+        AudioEngine.eqUsePreset(name) { promise.resolve(null) }
+    }
+
     override fun onStateChanged(state: String) {
         val m = Arguments.createMap()
         m.putString("state", state)
@@ -388,6 +432,8 @@ class NativeAudioEngineModule(private val reactContext: ReactApplicationContext)
         private const val ERR_BAD_ITEM = "E_BAD_ITEM"
         private const val ERR_FX_CHAIN = "E_FX_CHAIN"
         private const val ERR_FX_BUILTINS = "E_FX_BUILTINS"
+        private const val ERR_EQ_ARG = "E_EQ_ARG"
+        private const val ERR_EQ_WRITE = "E_EQ_WRITE"
 
         /** 原生音效库缺失或加载失败：fxSetChain / fxGetBuiltins 以此 reject，fxSetParam 忽略，fxGetStats.active=false */
         private const val ERR_FX_UNAVAILABLE = "E_FX_UNAVAILABLE"

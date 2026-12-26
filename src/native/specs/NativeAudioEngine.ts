@@ -120,6 +120,23 @@ export interface FxStats {
     outputRms: number;
 }
 
+/**
+ * Android 系统均衡器（android.media.audiofx.Equalizer）的频段信息
+ * 仅 Android 提供；用于非官方签名包在自研音效引擎不可用时回退
+ */
+export interface SystemEqBand {
+    /** 频段序号 */
+    index: number;
+    /** 中心频率（Hz） */
+    centerFreq: number;
+    /** 当前增益（millibel） */
+    gain: number;
+    /** 增益下限（millibel） */
+    minGain: number;
+    /** 增益上限（millibel） */
+    maxGain: number;
+}
+
 /** 前台通知外观选项。 */
 export interface NotificationOptions {
     /** 是否显示进度条 */
@@ -311,6 +328,21 @@ export interface Spec extends TurboModule {
      * （JS 把它当启动探测）；iOS 恒 reject `E_FX_UNSUPPORTED`
      */
     fxGetBuiltins(): Promise<string>;
+
+    /**
+     * Android 系统均衡器（非官方签名包的自研音效引擎不可用时回退使用）
+     * 设备不支持或创建失败时返回空数组；iOS 恒返回空数组
+     */
+    eqGetBands(): Promise<SystemEqBand[]>;
+    /**
+     * 设某频段增益（millibel）
+     * Android：没写成（设备不支持 / 序号越界 / 设备抛错）reject `E_EQ_WRITE`；参数非法（非有限增益、非整数或负数序号）reject `E_EQ_ARG`
+     * iOS：恒 reject `E_EQ_UNSUPPORTED`
+     */
+    eqSetBandGain(index: number, millibel: number): Promise<void>;
+    eqSetEnabled(enabled: boolean): Promise<void>;
+    eqGetPresets(): Promise<string[]>;
+    eqUsePreset(name: string): Promise<void>;
 
     readonly onStateChange: CodegenTypes.EventEmitter<StateChangeEvent>;
     readonly onProgress: CodegenTypes.EventEmitter<ProgressEvent>;

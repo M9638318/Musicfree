@@ -216,6 +216,14 @@ RCT_EXPORT_MODULE()
     });
 }
 
+#pragma mark - Android 系统均衡器（iOS 不提供：恒报不支持，仅为与 codegen 协议一致）
+
+- (void)eqGetBands:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject { resolve(@[]); }
+- (void)eqSetBandGain:(double)index millibel:(double)millibel resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject { reject(@"E_EQ_UNSUPPORTED", @"system equalizer is only available on Android", nil); }
+- (void)eqSetEnabled:(BOOL)enabled resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject { resolve(nil); }
+- (void)eqGetPresets:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject { resolve(@[]); }
+- (void)eqUsePreset:(NSString *)name resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject { resolve(nil); }
+
 #pragma mark - MFAudioEngineListener → emit JS 事件
 
 - (void)onStateChange:(NSString *)state {

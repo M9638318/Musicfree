@@ -380,10 +380,34 @@
         "unavailable": {
             "unsupported": "Sound effects aren't supported on this device",
             "unlicensed": "This build doesn't support sound effects",
-            "unlicensedHint": "Install the official version to use them",
+            "unlicensedHint": "This build is not officially signed and the device provides no system equalizer. Install the official build to use sound effects.",
             "missing": "Sound effect component is missing",
             "missingHint": "Reinstall the app and try again",
             "originalPlayback": "Music still plays without effects"
+        },
+        "systemEq": {
+            "title": "System equalizer",
+            "hint": "This build is not signed with the official key, so the official audio effect engine is unavailable. Switched to the Android system equalizer instead (features depend on device support).",
+            "presetLabel": "Preset",
+            "custom": "Custom",
+            "reset": "Reset",
+            "a11y": {
+                "band": "{freq} band",
+                "curveGroup": "Equalizer presets",
+                "toggle": "System equalizer switch",
+                "reset": "Reset equalizer"
+            },
+            "presets": {
+                "normal": "Normal",
+                "classical": "Classical",
+                "dance": "Dance",
+                "folk": "Folk",
+                "heavyMetal": "Heavy Metal",
+                "hipHop": "Hip Hop",
+                "jazz": "Jazz",
+                "pop": "Pop",
+                "rock": "Rock"
+            }
         },
         "equalizer": {
             "title": "Equalizer",
