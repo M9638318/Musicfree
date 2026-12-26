@@ -1,8 +1,8 @@
 import { minDistance } from '@/utils/text';
 
+import type { PlaylistTextTrack } from './parse';
 import type { Plugin } from '@/core/plugin';
 import type { MusicItem } from '@/types';
-import type { PlaylistTextTrack } from './parse';
 
 export interface RankedMusicCandidate {
     item: MusicItem;
@@ -27,7 +27,10 @@ export function normalizeMusicText(value: unknown): string {
     return value
         .normalize('NFKC')
         .toLocaleLowerCase()
-        .replace(/[\s\-_.·•,，、:：;；!?！？'"“”‘’()（）\[\]【】{}《》<>/\\|+&~`]+/g, '');
+        .replace(
+            /[\s\-_.·•,，、:：;；!?！？'"“”‘’()（）\[\]【】{}《》<>/\\|+&~`]+/g,
+            '',
+        );
 }
 
 function similarity(left: string, right: string): number {
@@ -87,7 +90,9 @@ export function scoreMusicCandidate(
         );
     }
     if (expectedAlbum) {
-        return titleScore * 0.88 + similarity(expectedAlbum, actualAlbum) * 0.12;
+        return (
+            titleScore * 0.88 + similarity(expectedAlbum, actualAlbum) * 0.12
+        );
     }
     return titleScore * 0.86;
 }
@@ -147,15 +152,23 @@ export function buildTrackMatch(
     return { track, candidates, status: 'review' };
 }
 
-/** 有界并发地搜索已启用插件；先用「歌名 + 歌手」，低分时再用纯歌名补搜 */
+/**
+ * 有界并发地搜索已启用插件；先用「歌名 + 歌手」，低分时再用纯歌名补搜。
+ * 传入 initialResults 时跳过已完成的曲目，供后台匹配断点续跑。
+ */
 export async function matchPlaylistTracks(
     tracks: readonly PlaylistTextTrack[],
     plugins: readonly Plugin[],
     onProgress: (completed: number) => void,
+    initialResults?: readonly (PlaylistTrackMatch | undefined)[],
 ): Promise<PlaylistTrackMatch[]> {
-    const results: PlaylistTrackMatch[] = new Array(tracks.length);
+    // 密集数组：稀疏数组的 filter 会跳过空位，导致 pending 计算为 0
+    const results: (PlaylistTrackMatch | undefined)[] = Array.from(
+        { length: tracks.length },
+        (_, index) => initialResults?.[index],
+    );
     let nextIndex = 0;
-    let completed = 0;
+    let completed = results.filter(Boolean).length;
 
     const search = async (query: string): Promise<MusicItem[]> => {
         const pages = await Promise.all(
@@ -178,10 +191,18 @@ export async function matchPlaylistTracks(
 
     const worker = async () => {
         while (true) {
-            const index = nextIndex;
-            nextIndex += 1;
-            const track = tracks[index];
-            if (!track) {
+            let index = -1;
+            let track: PlaylistTextTrack | undefined;
+            while (nextIndex < tracks.length) {
+                const candidateIndex = nextIndex;
+                nextIndex += 1;
+                if (results[candidateIndex] === undefined) {
+                    index = candidateIndex;
+                    track = tracks[candidateIndex];
+                    break;
+                }
+            }
+            if (!track || index < 0) {
                 return;
             }
 
@@ -199,8 +220,9 @@ export async function matchPlaylistTracks(
         }
     };
 
+    const pending = results.filter(result => result === undefined).length;
     await Promise.all(
-        Array.from({ length: Math.min(2, tracks.length) }, () => worker()),
+        Array.from({ length: Math.min(2, pending) }, () => worker()),
     );
-    return results;
+    return results as PlaylistTrackMatch[];
 }
