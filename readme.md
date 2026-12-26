@@ -6,59 +6,86 @@
 
 **中文** | [English](./readme-en.md)
 
-![GitHub Repo stars](https://img.shields.io/github/stars/maotoumao/MusicFree)
-![GitHub forks](https://img.shields.io/github/forks/maotoumao/MusicFree)
-![star](https://gitcode.com/maotoumao/MusicFree/star/badge.svg)
-
-![GitHub License](https://img.shields.io/github/license/maotoumao/MusicFree)
-![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/maotoumao/MusicFree/total)
-![GitHub Issues](https://img.shields.io/github/issues/maotoumao/MusicFree)
-![GitHub package.json version](https://img.shields.io/github/package-json/v/maotoumao/MusicFree)
-
-<a href="https://trendshift.io/repositories/1028" target="_blank"><img src="https://trendshift.io/api/badge/repositories/1028" alt="maotoumao%2FMusicFree | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
+![GitHub Repo stars](https://img.shields.io/github/stars/M9638318/Musicfree)
+![GitHub forks](https://img.shields.io/github/forks/M9638318/Musicfree)
+![GitHub License](https://img.shields.io/github/license/M9638318/Musicfree)
+![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/M9638318/Musicfree/total)
+![GitHub Issues](https://img.shields.io/github/issues/M9638318/Musicfree)
 
 </div>
 
+> [!IMPORTANT]
+> **本仓库是 [maotoumao/MusicFree](https://github.com/maotoumao/MusicFree) 的个人修改版（非官方），目前只提供 Android（arm64-v8a）安装包。** 修改内容是把 TXT 歌单导入做完整，并补上外文歌词自动翻译、试听片段自动换源等；其余功能与界面沿用上游。原版（Android / HarmonyOS）与桌面版请前往上游仓库。本仓库遵循上游的开源协议与使用约定，代码版权归原作者所有。
+
 ## 简介
 
-一个插件化、定制化、无广告的免费音乐播放器，目前支持 Android 与 HarmonyOS，适配手机、平板、折叠屏与车机横屏。
+本仓库基于上游 MusicFree 修改。上游是一个插件化、定制化、无广告的免费音乐播放器，支持 Android 与 HarmonyOS，适配手机、平板、折叠屏与车机横屏；本分支只构建 Android release 安装包。
 
-> **桌面版来啦：<https://github.com/maotoumao/MusicFreeDesktop>**
-
-软件下载方式、插件使用说明、插件开发文档可去站点 <https://musicfree.catcat.work> 查看；后续进展可以关注公众号「一只猫头猫」。
-
-<p align="center"><img src="./src/assets/images/official-account-qr.png" width="200px" alt="公众号二维码"></p>
+- 上游仓库：<https://github.com/maotoumao/MusicFree>
+- 上游桌面版（本分支不提供，仅上游有）：<https://github.com/maotoumao/MusicFreeDesktop>
+- 上游文档/插件说明：<https://musicfree.catcat.work>（本仓库不会通过上游公众号发布更新）
 
 > [!NOTE]
 > - 如果你在其他的平台看到收费版/无广告版/破解版，都是假的，本来就是开源项目，**遇到收费版请直接举报**；
-> - 软件首先是自用，顺带分享出来希望可以帮助到有需要的人；是业余作品，会尽量保持维护，不过每天能写的时间有限，更新频率不定，请谨慎使用；
+> - 本分支是个人自用后的分享，更新频率不定，请谨慎使用；**本分支不是官方版本，与原作者及上游公众号无关**；
 > - 软件的第三方插件、及其所产生的数据与本软件无关，请合理合法使用，可能产生的版权数据请及时删除；
-> - **请不要以 VIP/破解版为噱头进行宣传**，示例仓库基于互联网公开接口封装，并**过滤掉所有 VIP、试听、付费歌曲**，且示例仓库以后也**不会提供具备破解功能的插件**；
-> - 本软件的相关信息**只会主动投放在 Git 仓库以及公众号「一只猫头猫」中**，如果希望写文章介绍本软件请自便，但还烦请**如实陈述，涉及到示例仓库请给插件源打个码**，不要给软件增加一些不实的功能；描述冲突的地方以本仓库为准。
+> - **请不要以 VIP/破解版为噱头进行宣传**；本仓库与上游一样**不内置任何音源、不提供任何破解功能**，示例插件基于互联网公开接口封装，并过滤掉 VIP、试听、付费歌曲；
+> - 如果希望写文章介绍本项目，请**如实陈述**，不要增加不实功能，并注明这是基于上游 MusicFree 的个人修改版；描述冲突的地方以实际代码与本仓库为准。
 
-## 项目使用约定
+## 本分支的修改
 
-本项目基于 AGPL 3.0 协议开源，使用此项目时请遵守开源协议。除此外，希望你在使用代码时已经了解以下额外说明：
-
-1. 打包、二次分发 **请保留代码出处**：<https://github.com/maotoumao/MusicFree>
-2. 请不要用于商业用途，合法合规使用代码；
-3. 如果开源协议变更，将在此 GitHub 仓库更新，不另行通知。
-
-> [!CAUTION]
-> 小米/华为/vivo 等<ins>应用市场的 MusicFree</ins> 和本软件无关，**是套用本软件名称和 Logo 的广告软件**。
+- **TXT 歌单导入**：首页 → 歌单区右上角「⋮」→「从 TXT 文件导入歌单」。支持后台匹配、断点续跑、播放可用性校验、试听片段剔除；导入页内置 [GoMusic · 歌单导出](https://music.unmeta.cn/) 指引，并支持「歌名 - 歌手」/「歌手 - 歌名」行顺序切换。
+- **外文歌词自动翻译**：插件未提供译文时自动翻译成简体中文并缓存在本机；已有译文时默认显示，可在歌词区切换。
+- **试听片段自动换源**：播放中实测时长明显短于标称时长时，自动从其他已启用插件查找同一首歌的完整版并提示；每首歌只自动换一次，不影响本地音乐。
+- **自包含构建**：TagLib、utfcpp 原生源码已内联到仓库，无需初始化子模块；GitHub Actions 使用仓库自带的 `android/app/debug.keystore` 为 release 包签名，可直接覆盖安装历史版本。
+- 其余播放、歌词、主题、本地音乐、备份恢复等功能与上游保持一致。本分支的新增记录见 [changelog.md](./changelog.md) 与 [Releases](https://github.com/M9638318/Musicfree/releases)。
 
 ## 特性
 
-- **插件化**：本软件仅仅是一个播放器，本身**并不集成**任何平台的任何音源。在线搜索、播放、歌单导入等功能全部基于**插件**，本地音乐可直接播放。
+- **插件化**：本软件仅仅是一个播放器，本身**并不集成**任何平台的任何音源。在线搜索、播放、歌单导入等功能全部基于**插件**，本地音乐可直接播放；本仓库同样不内置任何插件。
 - **插件支持的功能**：搜索（音乐、专辑、歌手、歌单）、播放、专辑与歌手详情、榜单、推荐歌单、评论、导入单曲与歌单、获取歌词等。
+- **TXT 歌单导入**（本分支重点增强）：见下方 [TXT 歌单导入](#txt-歌单导入)。
 - **本地音乐**：扫描设备与 SD 卡中的音频（含 m4b 有声书），按文件夹 / 专辑 / 歌手浏览；也可以从系统文件管理器「用 MusicFree 打开」。
-- **TXT 歌单导入**：从本地 TXT 文件批量导入歌单，后台智能匹配、可播放性校验、断点续跑；可配合 [GoMusic · 歌单导出](https://music.unmeta.cn/) 获取 TXT（详见下方「TXT 歌单导入」）。
-- **歌词**：歌词缓存、显示歌词译文（需插件提供）、时间偏移、手动搜索与关联、自定义编辑；Android 支持桌面歌词卡与状态栏歌词两种悬浮形态。
-- **播放**：自研播放引擎，支持均衡器、定时关闭、播放速率、移动网络播放开关、失败自动换源、与其他应用同时播放。
+- **歌词**：歌词缓存、显示歌词译文、时间偏移、手动搜索与关联、自定义编辑；本分支新增**外文歌词自动翻译**（设置 → 歌词）。Android 支持桌面歌词卡与状态栏歌词两种悬浮形态。
+- **播放**：自研播放引擎，支持均衡器、定时关闭、播放速率、移动网络播放开关、失败自动换源、与其他应用同时播放；本分支新增**试听片段自动换源**（设置 → 播放）。
 - **外观与主题**：浅色 / 深色 / 跟随系统，可创建多套自定义主题，每套主题有自己的配色与背景图，强调色可从主题背景图自动取色。
 - **多形态适配**：手机竖横屏、平板、折叠屏与车机宽屏各有专门的布局（分栏详情、并排的封面与歌词等）。
 - **备份与恢复**：导出到本机或 WebDAV，可按内容勾选。恢复前可预览，歌单与收藏歌单可选择追加或替换。
 - **隐私**：应用数据默认保存在本机。选择上传到 WebDAV 时会上传所选备份内容。本软件不会收集你的任何个人信息。
+
+## TXT 歌单导入
+
+把其他平台导出的 TXT 歌曲列表批量匹配并加入 MusicFree 歌单。
+
+> [!TIP]
+> **没有 TXT 歌单？** 使用 **[GoMusic · 歌单导出](https://music.unmeta.cn/)** 获取：粘贴公开歌单链接或酷狗码 → 核对歌曲数量 → 选择格式「歌名 - 歌手」或「歌手 - 歌名」（需要保留 Live / Remix / 伴奏等版本信息时勾选「原始歌名」）→ 点击「复制结果」或下载 TXT → 回到本 App 导入。无需登录音乐账号，仅读取公开歌单文本；超过 500 首可开启「每批 500 首」分批导出，私密歌单请先设为公开。
+
+### 使用步骤
+
+1. 先安装并启用至少一个音源插件（见下方「插件」）。
+2. 打开 **首页 → 歌单区右上角「⋮」→ 从 TXT 文件导入歌单**；页面内点「从 GoMusic 导出 TXT 歌单」可直接打开 <https://music.unmeta.cn/>。
+3. 按 TXT 的行顺序选择「歌名 - 歌手」或「歌手 - 歌名」（页面内可随时切换，切换后会提示重新选择文件），再选择 TXT 文件。
+4. 点「开始智能匹配」：匹配在**后台**运行，返回其他页面不会中断，完成后会弹出提示；中途退出或重启后可从已完成的进度**继续匹配**。
+5. 匹配结果会校验播放地址与音频大小，自动剔除「搜得到但放不了」和「只有约 30 秒试听」的候选；每条结果可点开切换候选版本或取消匹配。
+6. 点「添加 N 首到歌单」保存，可选择已有歌单或新建。
+
+### 支持的 TXT 格式
+
+- 每行一首：`歌名 - 歌手`、`歌手 - 歌名`（可在导入页切换）、仅歌名
+- 分列文本：`Tab` / `|` / `/` / `,` 分隔，第三列可填专辑名，自动跳过表头
+- 键值行：`歌名：晴天 歌手：周杰伦 专辑：叶惠美`
+- 允许序号或项目符号前缀；支持 UTF-8 / UTF-16 编码（不支持 GBK/GB18030，请先转为 UTF-8）；单文件不超过 2 MB、1000 首
+
+### 匹配与播放说明
+
+- **匹配阶段**：调用插件获取播放地址，并用 1 字节 Range 请求探测音频大小，过滤无地址、报错、空地址及试听片段。
+- **播放阶段**：如果实测播放时长明显短于标称时长（如只播约 30 秒），会自动从其他已启用插件查找同一首歌的完整版并提示；可在 **设置 → 播放 → 试听片段自动换源** 关闭。
+- **边界**：自动换源需要至少两个可用音源插件；如果所有已装插件都只有试听版，就无法找到完整版，只能手动更换插件或音源。播放可用性取决于插件本身，本项目不提供音源。
+
+### 外文歌词自动翻译
+
+- 插件未提供译文时，自动把外文歌词翻成简体中文并缓存在本机，下次直接读取缓存；翻译失败或行数不匹配时保留原文。
+- 可在 **设置 → 歌词 → 自动翻译外文歌词** 关闭。
 
 ## 插件
 
@@ -73,58 +100,33 @@
 
 ### 插件使用
 
-安装路径为「侧边栏 → 插件管理 → 右上角添加插件 → 从网络地址安装 / 从本地文件安装」，支持 `.js` 文件和 `.json` 描述文件。示例插件见 [这个仓库](https://github.com/maotoumao/MusicFreePlugins)，可以直接从网络安装：<https://raw.gitcode.com/maotoumao/MusicFreePlugins/raw/master/plugins.json>
+安装路径为「侧边栏 → 插件管理 → 右上角添加插件 → 从网络地址安装 / 从本地文件安装」，支持 `.js` 文件和 `.json` 描述文件。示例插件见 [这个仓库](https://github.com/maotoumao/MusicFreePlugins)，可以直接从网络安装：<https://raw.gitcode.com/maotoumao/MusicFreePlugins/raw/master/plugins.json>。上游过滤了 VIP、试听、付费歌曲，本项目同样不提供破解或绕过 VIP 的插件。
 
-图文版使用说明见站点：<https://musicfree.catcat.work/usage/mobile/install-plugin.html>
+订阅源可在「侧边栏 → 插件管理 → 右上角菜单 → 订阅源管理 → 添加订阅源」中管理。除上述上游示例仓库外，社区也有第三方插件订阅；它们由第三方维护，本项目不内置、不背书，请自行鉴别安全性与合规性。
 
-## TXT 歌单导入
-
-本分支新增「从 TXT 文件导入歌单」：把任意平台导出的 TXT 歌曲列表批量匹配并加入 MusicFree 歌单。
-
-> [!TIP]
-> **没有 TXT 歌单？** 可以使用 **[GoMusic · 歌单导出](https://music.unmeta.cn/)** 获取：粘贴公开歌单链接或酷狗码 → 核对歌曲数量 → 选择格式「歌名 - 歌手」或「歌手 - 歌名」→ 复制结果或下载 TXT → 回到本 App 导入。无需登录音乐账号，仅读取公开歌单文本；超过 500 首可开启「每批 500 首」分批导出。
-
-### 使用步骤
-
-1. 先安装并启用至少一个音源插件（见上文「插件使用」）。
-2. 侧边栏 → 「从 TXT 文件导入歌单」，页面内点「从 GoMusic 导出 TXT 歌单」可直接打开 <https://music.unmeta.cn/>。
-3. 按 TXT 的行顺序选择「歌名 - 歌手」或「歌手 - 歌名」（导入页可随时切换），再选择 TXT 文件。
-4. 点「开始智能匹配」：匹配在**后台**运行，返回其他页面不会中断，完成后会弹出提示；中途退出或重启可从已完成的进度**继续匹配**。
-5. 匹配时会校验播放地址与音频大小，自动剔除「搜得到但放不了」和「只有约 30 秒试听」的候选；每条结果可点开切换候选版本。
-6. 点「添加 N 首到歌单」保存。
-
-### 支持的 TXT 格式
-
-- 每行一首：`歌名 - 歌手`、`歌手 - 歌名`（可在导入页切换）、仅歌名
-- 分列文本：`Tab` / `|` / `/` / `,` 分隔，第三列可填专辑名，自动跳过表头
-- 键值行：`歌名：晴天 歌手：周杰伦 专辑：叶惠美`
-- 允许序号或项目符号前缀；支持 UTF-8 / UTF-16 编码；单文件不超过 2 MB、1000 首
-
-### 配套能力与插件推荐
-
-- **外文歌词自动翻译**：插件没提供译文时自动翻成简体中文并缓存在本机，可在「设置 → 歌词」关闭。
-- **试听片段自动换源**：播放中实测时长明显短于标称时长时，自动从其他插件寻找同一首歌的完整版并提示；可在「设置 → 基本设置 → 播放」关闭。
-- **推荐插件订阅**（侧边栏 → 插件管理 → 订阅设置 → + 添加）：
-  - 常用平台 7 源：<https://hebijunge.github.io/musicfree-plugins/sub/githubio/main.json>
-  - 加速备用：<https://fastly.jsdelivr.net/gh/hebijunge/musicfree-plugins@master/sub/fastly/main.json>
-  - 官方免费插件库：<https://gitee.com/maotoumao/MusicFreePlugins/raw/master/plugins.json>
-
-本分支已构建好的 Android APK 见 [Releases](https://github.com/M9638318/Musicfree/releases)。
+图文版使用说明见上游站点：<https://musicfree.catcat.work/usage/mobile/install-plugin.html>
 
 ## 下载
 
-请转到 [发布页](https://github.com/maotoumao/MusicFree/releases) 下载（打不开可以把 github 换成 gitcode），公众号回复 MusicFree 也可以。
+本分支自行构建的 Android 安装包在 **[本项目 Releases](https://github.com/M9638318/Musicfree/releases)** 发布，目前最新为 `v1.0.3-txt-import`：
+
+- 直接下载：[MusicFree-v1.0.3-txt-import-arm64-v8a.apk](https://github.com/M9638318/Musicfree/releases/download/v1.0.3-txt-import/MusicFree-v1.0.3-txt-import-arm64-v8a.apk)
+- 校验文件：[SHA256SUMS.txt](https://github.com/M9638318/Musicfree/releases/download/v1.0.3-txt-import/SHA256SUMS.txt)
+- SHA256：`dd10fa2922347686dd67a9ff4d6fdd286fcccd7c92c864681c31d99db4bc55aa`
+
+说明：仅提供 arm64-v8a 的 release 包，使用仓库自带 debug.keystore 签名，可覆盖安装此前同签名版本；若系统提示签名冲突，请先卸载旧版再安装。上游原版（含 HarmonyOS 等）请前往 [上游发布页](https://github.com/maotoumao/MusicFree/releases)。
 
 ## 问答与反馈
 
-- 常见问题：[MusicFree 使用 Q&A](https://musicfree.catcat.work/qa/mobile.html)
-- **外部贡献请通过 Issue 提交。只有仓库协作者可以创建 Pull Request。** 反馈问题或提建议请按模板 [提交 Issue](https://github.com/maotoumao/MusicFree/issues/new/choose)。反馈问题时，如有错误报告请附上，详见 [CONTRIBUTING.md](./CONTRIBUTING.md)。具体插件的问题请联系插件作者。
-- 使用求助、想法交流请到 [Discussions](https://github.com/maotoumao/MusicFree/discussions)。
-- 技术交流 / 技术向闲聊欢迎加群：[683467814](https://jq.qq.com/?_wv=1027&k=upVpi2k3)（不是答疑群）；闲聊可以到 [QQ 频道](https://pd.qq.com/s/cyxnf0jj1)。
+- **本分支的问题、建议与使用求助**：请到 [本仓库提交 Issue](https://github.com/M9638318/Musicfree/issues)，尽量写明软件版本、手机型号与复现步骤；如有错误报告，可从 App 内「关于 → 错误日志」复制并附上（公开前可删去设备标识等个人信息）。
+- **上游原版的问题**：请前往 [上游仓库](https://github.com/maotoumao/MusicFree/issues) 反馈，本分支的修改问题不要打扰上游维护者。
+- **外部贡献请通过 Issue 提交。只有仓库协作者可以创建 Pull Request**（沿用上游约定）。本仓库沿用上游的 [CONTRIBUTING.md](./CONTRIBUTING.md)，其中上游的本地构建步骤仍写着初始化子模块；本分支已内联原生依赖，构建步骤以下方「从源码构建」为准。
+- 具体插件的问题（搜不到、无法播放、账号或 IP 受限等）请联系插件作者，本软件不内置任何音源。
+- 通用使用说明与上游社区（仅供参考）：[上游 Q&A](https://musicfree.catcat.work/qa/mobile.html)、[上游 Discussions](https://github.com/maotoumao/MusicFree/discussions)。
 
 ## 应用截图
 
-**以下截图仅为 UI 样例，使用的是虚构数据的演示插件，软件内部不提供任何音源。**
+**以下截图来自上游仓库，仅为 UI 样例，使用的是虚构数据的演示插件，软件内部不提供任何音源；本分支界面与上游基本一致，另有 TXT 导入页面。**
 
 <div align="center">
 <table>
@@ -163,8 +165,9 @@
 
 需要 Node.js 22（≥ 22.22.1）、JDK 17、Android SDK（版本见 `android/build.gradle`）。
 
+本分支已将 TagLib、utfcpp 等原生源码直接内联到仓库中，**不再需要** `git submodule update --init --recursive`。
+
 ```bash
-git submodule update --init --recursive
 npm ci
 npm start          # 开发服务器（expo），保持运行
 npm run android    # 另开一个终端
@@ -172,18 +175,35 @@ npm run android    # 另开一个终端
 
 提交前的检查：`npx tsc --noEmit`、`npm run lint`、`npm run depcruise`、`npx jest`。
 
+### 构建发布 APK（GitHub Actions）
+
+在仓库 Actions 页面手动运行 **Build Android**，选择 `build_type = release`、`abi = arm64-v8a`（只有仓库拥有者可触发）。工作流会使用仓库自带的 `android/app/debug.keystore` 为 release 包签名，无需额外 Secrets；产物以 Artifact 形式上传，长期保留请发布到 Releases。
+
 ## 支持这个项目
 
-如果你喜欢这个项目，或者希望我可以持续维护下去，你可以通过以下任何一种方式支持我 ;)
+本仓库是对上游的个人修改版，如果你喜欢 MusicFree 本身，欢迎通过以下方式支持**原作者**（以下均为上游渠道，与本仓库维护者无关）：
 
-1. Star 这个项目，分享给你身边的人；
-2. 关注公众号「一只猫头猫」或 B 站 [不想睡觉猫头猫](https://space.bilibili.com/12866223) 获取最新信息；
-3. 关注猫头猫的 [小红书](https://www.xiaohongshu.com/user/profile/5ce6085200000000050213a6)。
+1. 给上游仓库 [maotoumao/MusicFree](https://github.com/maotoumao/MusicFree) 点 Star，分享给身边的人；
+2. 关注作者公众号「一只猫头猫」或 B 站 [不想睡觉猫头猫](https://space.bilibili.com/12866223) 获取上游最新信息；
+3. 关注作者的 [小红书](https://www.xiaohongshu.com/user/profile/5ce6085200000000050213a6)。
+
+如果你用得上本分支的 TXT 歌单导入等功能，欢迎给 [本仓库](https://github.com/M9638318/Musicfree) 点 Star 或提交 Issue 反馈。
+
+## 项目使用约定（沿用上游，请务必遵守）
+
+本项目基于 AGPL 3.0 协议开源，使用此项目时请遵守开源协议。除此外，希望你在使用代码时已经了解以下额外说明：
+
+1. 打包、二次分发 **请保留代码出处**：<https://github.com/maotoumao/MusicFree>（本仓库的修改同样以 AGPL 3.0 发布，请一并保留本仓库出处）；
+2. 请不要用于商业用途，合法合规使用代码；
+3. 如果开源协议变更，将在上游 GitHub 仓库更新，不另行通知。
+
+> [!CAUTION]
+> 小米/华为/vivo 等<ins>应用市场的 MusicFree</ins> 和本软件无关，**是套用本软件名称和 Logo 的广告软件**。App Store、各应用商店或其他平台出现的收费版/破解版也与本仓库无关。
 
 ## 更新日志
 
-[点击这里](./changelog.md)
+本分支与上游的变更记录见 [changelog.md](./changelog.md)，各版本安装包与说明见 [Releases](https://github.com/M9638318/Musicfree/releases)。
 
 ---
 
-本项目仅供学习参考使用，基于 AGPL 3.0 协议开源；请在符合法律法规的情况下合理使用本项目，禁止用于商业目的使用。
+本项目仅供学习参考使用，基于 AGPL 3.0 协议开源；请在符合法律法规的情况下合理使用本项目，禁止用于商业目的使用。本项目基于 [maotoumao/MusicFree](https://github.com/maotoumao/MusicFree) 修改，原始版权归原作者所有。

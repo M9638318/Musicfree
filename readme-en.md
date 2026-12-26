@@ -6,59 +6,86 @@
 
 [中文](./readme.md) | **English**
 
-![GitHub Repo stars](https://img.shields.io/github/stars/maotoumao/MusicFree)
-![GitHub forks](https://img.shields.io/github/forks/maotoumao/MusicFree)
-![star](https://gitcode.com/maotoumao/MusicFree/star/badge.svg)
-
-![GitHub License](https://img.shields.io/github/license/maotoumao/MusicFree)
-![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/maotoumao/MusicFree/total)
-![GitHub Issues](https://img.shields.io/github/issues/maotoumao/MusicFree)
-![GitHub package.json version](https://img.shields.io/github/package-json/v/maotoumao/MusicFree)
-
-<a href="https://trendshift.io/repositories/1028" target="_blank"><img src="https://trendshift.io/api/badge/repositories/1028" alt="maotoumao%2FMusicFree | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
+![GitHub Repo stars](https://img.shields.io/github/stars/M9638318/Musicfree)
+![GitHub forks](https://img.shields.io/github/forks/M9638318/Musicfree)
+![GitHub License](https://img.shields.io/github/license/M9638318/Musicfree)
+![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/M9638318/Musicfree/total)
+![GitHub Issues](https://img.shields.io/github/issues/M9638318/Musicfree)
 
 </div>
 
+> [!IMPORTANT]
+> **This repository is an unofficial personal fork of [maotoumao/MusicFree](https://github.com/maotoumao/MusicFree), and currently ships Android (arm64-v8a) builds only.** The fork focuses on a complete TXT playlist import flow, plus automatic translation of foreign lyrics and automatic switching away from trial clips. Everything else follows upstream. For the original app (Android / HarmonyOS) and the desktop app, go to upstream. This fork follows upstream's license and usage terms; copyright belongs to the original author.
+
 ## Introduction
 
-A free, plugin-based, customizable, ad-free music player. It supports Android and HarmonyOS, with dedicated layouts for phones, tablets, foldables and in-car landscape screens.
+This repository is based on upstream MusicFree, a free, plugin-based, customizable, ad-free music player that supports Android and HarmonyOS with dedicated layouts for phones, tablets, foldables and in-car landscape screens. This fork only builds an Android release APK.
 
-> **The desktop version is here: <https://github.com/maotoumao/MusicFreeDesktop>**
-
-Downloads, plugin usage and plugin development docs live at <https://musicfree.catcat.work>. For news, follow the WeChat official account 「一只猫头猫」.
-
-<p align="center"><img src="./src/assets/images/official-account-qr.png" width="200px" alt="WeChat official account QR code"></p>
+- Upstream repository: <https://github.com/maotoumao/MusicFree>
+- Upstream desktop app (not provided by this fork): <https://github.com/maotoumao/MusicFreeDesktop>
+- Upstream docs / plugin guides: <https://musicfree.catcat.work> (this fork does not publish updates through the upstream WeChat account)
 
 > [!NOTE]
 > - Any paid, "ad-free" or "cracked" version you find elsewhere is fake — this is an open-source project. **Please report paid versions.**
-> - This is a hobby project, primarily for personal use and shared in the hope that it helps others. It is maintained as time allows and updates are irregular, so please use it with that in mind.
+> - This fork is shared after personal use; updates are irregular. **It is not an official build and is not affiliated with the original author or the upstream WeChat account.**
 > - Third-party plugins and the data they produce have nothing to do with this app. Use them legally and delete any copyrighted data in time.
-> - **Do not promote this app as a "VIP" or "cracked" player.** The example plugins wrap public web APIs, **filter out all VIP, preview and paid songs**, and will **never provide cracking features**.
-> - Official information about this app is **only published in the Git repositories and the WeChat official account 「一只猫头猫」**. You are welcome to write about the app, but please **describe it truthfully and blur example plugin sources**. If descriptions conflict, this repository prevails.
+> - **Do not promote this app as a "VIP" or "cracked" player.** Like upstream, this fork **ships no music sources and no cracking features**; example plugins wrap public web APIs and filter out VIP, preview and paid songs.
+> - If you write about this project, please **describe it truthfully**, do not invent features, and mention that it is a personal fork of upstream MusicFree. When in doubt, the code and this repository prevail.
 
-## Usage terms
+## What this fork changes
 
-This project is licensed under AGPL 3.0. In addition:
-
-1. When packaging or redistributing, **keep a link to the source**: <https://github.com/maotoumao/MusicFree>
-2. Do not use it for commercial purposes; use the code legally.
-3. License changes will be announced in this GitHub repository without separate notice.
-
-> [!CAUTION]
-> "MusicFree" apps on <ins>Xiaomi / Huawei / vivo app stores</ins> are not this app — **they are adware reusing its name and logo**.
+- **TXT playlist import**: **Home → playlist area top-right `⋮` → Import playlist from TXT**. Supports background matching, resumable progress, playback checks and trial-clip filtering. The import screen links to [GoMusic · Playlist Export](https://music.unmeta.cn/) and can switch between `Title - Artist` and `Artist - Title` line order.
+- **Auto-translate foreign lyrics**: when a plugin provides no translation, lyrics are translated into Simplified Chinese and cached locally; existing translations are shown by default and can be switched in the lyrics view.
+- **Auto-switch from trial clips**: if measured playback duration is much shorter than the nominal duration, the player looks for a full version from another enabled plugin and notifies you; happens once per song and does not affect local music.
+- **Self-contained builds**: TagLib and utfcpp sources are vendored, so no submodule init is needed. GitHub Actions signs release builds with the bundled `android/app/debug.keystore`, so they can be installed over older builds with the same signature.
+- Everything else (playback, lyrics, themes, local music, backup & restore, etc.) matches upstream. See [changelog.md](./changelog.md) and [Releases](https://github.com/M9638318/Musicfree/releases) for this fork's additions.
 
 ## Features
 
-- **Plugin-based**: the app is only a player and **ships no music sources**. Online search, playback and playlist import all come from **plugins**; local music plays directly.
+- **Plugin-based**: the app is only a player and **ships no music sources**. Online search, playback and playlist import all come from **plugins**; local music plays directly. This fork bundles no plugins either.
 - **What plugins can provide**: search (songs, albums, artists, playlists), playback, album and artist pages, charts, recommended playlists, comments, importing songs and playlists, lyrics, and more.
+- **TXT playlist import** *(this fork)*: see [TXT playlist import](#txt-playlist-import) below.
 - **Local music**: scan audio on the device and SD cards (including m4b audiobooks), browse by folder / album / artist, or open files from the system file manager with MusicFree.
-- **TXT playlist import** *(this fork)*: import a local TXT song list with background matching, playback checks and resumable progress. See [TXT playlist import](#txt-playlist-import) below.
-- **Lyrics**: cached lyrics, display of plugin-provided lyric translations, time offset, manual search and linking, and custom editing. Android supports a floating lyric card or a status-bar lyric line.
-- **Playback**: an in-house playback engine with an equalizer, sleep timer, playback speed, a mobile-data switch, automatic source fallback, and playing alongside other apps.
+- **Lyrics**: cached lyrics, display of lyric translations, time offset, manual search and linking, and custom editing. This fork adds **auto-translation of foreign lyrics** (**Settings → Lyrics**). Android supports a floating lyric card or a status-bar lyric line.
+- **Playback**: an in-house playback engine with an equalizer, sleep timer, playback speed, a mobile-data switch, automatic source fallback, and playing alongside other apps. This fork adds **auto-switch from trial clips** (**Settings → Playback**).
 - **Themes**: light / dark / follow system, plus multiple custom themes, each with its own colors and background image; the accent color can be picked from the theme's background image.
 - **Adaptive layouts**: phones in portrait and landscape, tablets, foldables and wide in-car screens each get tailored layouts (split collection pages, side-by-side cover and lyrics, and more).
 - **Backup & restore**: export to the device or WebDAV and choose what to include. Preview a backup before restoring. When restoring playlists or starred playlists, choose whether to append or replace.
 - **Privacy**: app data is stored on your device by default. If you choose to upload to WebDAV, the selected backup contents are uploaded. The app collects no personal information.
+
+## TXT playlist import
+
+Match a TXT song list from another platform into a MusicFree playlist in bulk.
+
+> [!TIP]
+> **Need a TXT file?** Use **[GoMusic · Playlist Export](https://music.unmeta.cn/)**: paste a public playlist link or Kugou code → check the song count → choose the `Title - Artist` or `Artist - Title` format (tick "original titles" if you want to keep Live / Remix / instrumental tags) → copy the result or download the TXT → import it here. No music account login is required; only the public playlist text is read. For playlists over 500 songs, enable "500 per batch"; private playlists must be made public first.
+
+### How to use
+
+1. Install and enable at least one music source plugin (see **Plugins** below).
+2. Open **Home → playlist area top-right `⋮` → Import playlist from TXT**; the in-app **Export a TXT playlist from GoMusic** button opens <https://music.unmeta.cn/> directly.
+3. Choose the line order (`Title - Artist` or `Artist - Title`) matching your TXT, then pick the file. Switching order while a file is loaded clears it and asks you to pick the file again.
+4. Tap **Match songs**: matching runs in the **background**, so you can leave the page; a toast notifies you when it finishes, and interrupted runs can be resumed.
+5. Each candidate is checked for a working audio URL and audio size, filtering out "found but unplayable" and ~30-second trial clips. Tap any row to pick another version or clear the match.
+6. Tap **Add N songs to a playlist** and choose an existing playlist or create a new one.
+
+### Supported TXT formats
+
+- One song per line: `Title - Artist`, `Artist - Title` (switchable), or titles only
+- Column-based: `Tab`, `|`, `/` or `,` separators with an optional third album column; header rows are skipped
+- Key-value lines: `Title: ... Artist: ... Album: ...`
+- Optional numbering / bullet prefixes; UTF-8 and UTF-16 encodings (GBK/GB18030 is not supported — convert to UTF-8 first); up to 2 MB and 1000 songs per file
+
+### Matching and playback notes
+
+- **Matching**: resolves playback URLs through plugins and sends a 1-byte Range request to probe audio size, filtering out missing URLs, errors, empty URLs and trial clips.
+- **Playback**: if the measured duration is much shorter than the nominal duration (e.g. only ~30 seconds), the player automatically looks for a full version from another enabled plugin and notifies you. Disable it in **Settings → Playback → Auto-switch from trial clips**.
+- **Limits**: auto-switching needs at least two working source plugins. If every installed plugin only offers a trial clip, no full version can be found — switch plugins or sources manually. Playability depends on plugins; this project provides no sources.
+
+### Auto-translation of foreign lyrics
+
+- When a plugin provides no translation, foreign lyrics are translated into Simplified Chinese and cached on the device for next time; if translation fails or line counts differ, the original lyrics are kept.
+- Disable it in **Settings → Lyrics → Auto-translate foreign lyrics**.
 
 ## Plugins
 
@@ -67,58 +94,33 @@ A plugin is a CommonJS module that implements the plugin protocol: search, playb
 - If you use third-party plugins, judge their safety yourself (*do not install things from unknown sources*). Losses caused by malicious plugins are not this app's responsibility.
 - Plugins may produce copyrighted data unrelated to this app. Use them at your own discretion and delete such data in time. This app does not endorse or provide any cracking; you can host your own offline music library instead.
 
-To install a plugin, go to **Side drawer → Plugins → Add plugin (top right) → Install from URL / Install from File**. Both `.js` files and `.json` manifests are supported. Example plugins are available in [MusicFreePlugins](https://github.com/maotoumao/MusicFreePlugins) and can be installed from <https://raw.gitcode.com/maotoumao/MusicFreePlugins/raw/master/plugins.json>.
+To install a plugin, go to **Side drawer → Plugins → Add plugin (top right) → Install from URL / Install from File**. Both `.js` files and `.json` manifests are supported. Example plugins are available in [MusicFreePlugins](https://github.com/maotoumao/MusicFreePlugins) and can be installed from <https://raw.gitcode.com/maotoumao/MusicFreePlugins/raw/master/plugins.json>. Upstream filters out VIP, preview and paid songs; this fork does not provide cracking or VIP-bypass plugins either.
+
+Subscriptions are managed in **Side drawer → Plugins → top-right menu → Subscription sources → Add subscription**. Besides the upstream example library above, there are community-maintained subscriptions; they are third-party, not bundled or endorsed by this project, so check their safety and legality yourself.
 
 See the [illustrated installation guide](https://musicfree.catcat.work/usage/mobile/install-plugin.html).
 
-## TXT playlist import
-
-This fork adds **Import playlist from TXT**: match a TXT song list from any platform into a MusicFree playlist in bulk.
-
-> [!TIP]
-> **Need a TXT file?** Use **[GoMusic · Playlist Export](https://music.unmeta.cn/)**: paste a public playlist link or Kugou code → check the song count → choose the `Title - Artist` or `Artist - Title` format → copy the result or download the TXT → import it here. No music account login is required; only the public playlist text is read. For playlists over 500 songs, enable "500 per batch".
-
-### How to use
-
-1. Install and enable at least one music source plugin (see **Plugins** above).
-2. Open **Side drawer → Import playlist from TXT**; the in-app **Export a TXT playlist from GoMusic** button opens <https://music.unmeta.cn/> directly.
-3. Choose the line order (`Title - Artist` or `Artist - Title`) matching your TXT, then pick the file.
-4. Tap **Match songs**: matching runs in the **background**, so you can leave the page; a toast notifies you when it finishes, and interrupted runs can be resumed.
-5. Each candidate is checked for a working audio URL and audio size, filtering out "found but unplayable" and ~30-second trial clips. Tap any row to pick another version.
-6. Tap **Add N songs to a playlist** to save.
-
-### Supported TXT formats
-
-- One song per line: `Title - Artist`, `Artist - Title` (switchable in the import screen), or titles only
-- Column-based: `Tab`, `|`, `/` or `,` separators with an optional third album column; header rows are skipped
-- Key-value lines: `Title: ... Artist: ... Album: ...`
-- Optional numbering / bullet prefixes; UTF-8 and UTF-16 encodings; up to 2 MB and 1000 songs per file
-
-### Companion features
-
-- **Auto-translate foreign lyrics**: when a plugin provides no translation, lyrics are translated into Simplified Chinese and cached locally; toggle in **Settings → Lyrics**.
-- **Auto-switch from trial clips**: if measured playback duration is much shorter than the nominal duration, the player looks for a full version from another plugin and notifies you; toggle in **Settings → Playback**.
-- **Recommended plugin subscriptions** (**Side drawer → Plugins → Subscription settings → +**):
-  - 7 common platforms: <https://hebijunge.github.io/musicfree-plugins/sub/githubio/main.json>
-  - Fastly mirror: <https://fastly.jsdelivr.net/gh/hebijunge/musicfree-plugins@master/sub/fastly/main.json>
-  - Official free plugin library: <https://gitee.com/maotoumao/MusicFreePlugins/raw/master/plugins.json>
-
-Ready-to-install Android APKs built from this fork are on the [Releases page](https://github.com/M9638318/Musicfree/releases).
-
 ## Download
 
-See the [releases page](https://github.com/maotoumao/MusicFree/releases) (replace github with gitcode if it does not load). You can also reply with `MusicFree` to the WeChat official account 「一只猫头猫」 to get the download link.
+Android APKs built from this fork are published on **[this repository's Releases page](https://github.com/M9638318/Musicfree/releases)**; the latest is `v1.0.3-txt-import`:
+
+- Direct download: [MusicFree-v1.0.3-txt-import-arm64-v8a.apk](https://github.com/M9638318/Musicfree/releases/download/v1.0.3-txt-import/MusicFree-v1.0.3-txt-import-arm64-v8a.apk)
+- Checksum: [SHA256SUMS.txt](https://github.com/M9638318/Musicfree/releases/download/v1.0.3-txt-import/SHA256SUMS.txt)
+- SHA256: `dd10fa2922347686dd67a9ff4d6fdd286fcccd7c92c864681c31d99db4bc55aa`
+
+Notes: arm64-v8a release build only, signed with the bundled debug.keystore so it can be installed over earlier builds with the same signature; if Android reports a signature conflict, uninstall the old version first. For the upstream app (including HarmonyOS), use the [upstream releases page](https://github.com/maotoumao/MusicFree/releases).
 
 ## FAQ and feedback
 
-- FAQ: [MusicFree Q&A](https://musicfree.catcat.work/qa/mobile.html)
-- **Please submit external contributions through GitHub issues. Only repository collaborators can open pull requests.** To report a bug or suggest a feature, [open an issue](https://github.com/maotoumao/MusicFree/issues/new/choose) using a template. For bug reports, attach the error report if available. See [CONTRIBUTING.md](./CONTRIBUTING.md) for details. For problems with a specific plugin, contact its author.
-- Questions and ideas: [Discussions](https://github.com/maotoumao/MusicFree/discussions)
-- Join the [QQ group 683467814](https://jq.qq.com/?_wv=1027&k=upVpi2k3) for technical discussion and tech chat (not a support group). For casual chat, use the [QQ channel](https://pd.qq.com/s/cyxnf0jj1).
+- **Problems, ideas or help for this fork**: [open an issue in this repository](https://github.com/M9638318/Musicfree/issues) and include the app version, phone model and steps to reproduce. If available, copy the error report from **About → Error log** (you may remove personal details such as the device identifier before posting).
+- **Upstream issues**: report them to the [upstream repository](https://github.com/maotoumao/MusicFree/issues); please do not ping upstream maintainers about this fork's changes.
+- **Please submit external contributions through GitHub issues. Only repository collaborators can open pull requests** (upstream convention). This repository follows upstream's [CONTRIBUTING.md](./CONTRIBUTING.md); its local build steps still mention submodule init, but this fork vendors native dependencies — use the build steps below.
+- Plugin problems (missing search results, a source that will not play, blocked accounts or IPs) belong to the plugin author. The app ships no built-in sources.
+- Upstream general docs and community (for reference): [upstream Q&A](https://musicfree.catcat.work/qa/mobile.html), [upstream Discussions](https://github.com/maotoumao/MusicFree/discussions).
 
 ## Screenshots
 
-**The screenshots below show UI samples using a demo plugin with fictional data. The app itself ships no music sources.**
+**The screenshots below come from upstream and show UI samples using a demo plugin with fictional data. The app itself ships no music sources; this fork's UI is essentially the same, plus the TXT import screen.**
 
 <div align="center">
 <table>
@@ -157,8 +159,9 @@ The chart and recommended playlist grids add columns as the available width incr
 
 Requires Node.js 22 (≥ 22.22.1), JDK 17 and the Android SDK (see `android/build.gradle` for versions).
 
+TagLib, utfcpp and other native sources are vendored in this repository, so `git submodule update --init --recursive` is **no longer needed**.
+
 ```bash
-git submodule update --init --recursive
 npm ci
 npm start          # dev server (expo), keep it running
 npm run android    # in another terminal
@@ -166,18 +169,35 @@ npm run android    # in another terminal
 
 Checks: `npx tsc --noEmit`, `npm run lint`, `npm run depcruise`, `npx jest`.
 
+### Building a release APK (GitHub Actions)
+
+Run **Build Android** manually from the Actions tab with `build_type = release` and `abi = arm64-v8a` (only the repository owner can trigger it). The workflow signs the release build with the bundled `android/app/debug.keystore`, so no extra secrets are needed; the output is uploaded as an artifact — publish it to Releases for long-term hosting.
+
 ## Support the project
 
-If you like this project or want it to keep going, you can support it in any of these ways:
+This repository is a personal fork. If you like MusicFree itself, please support **the original author** through upstream channels (not affiliated with this fork's maintainer):
 
-1. Star the project and share it with friends;
-2. Follow the WeChat official account 「一只猫头猫」 or the author on Bilibili: [不想睡觉猫头猫](https://space.bilibili.com/12866223);
+1. Star the upstream repository [maotoumao/MusicFree](https://github.com/maotoumao/MusicFree) and share it with friends;
+2. Follow the upstream WeChat official account 「一只猫头猫」 or the author on Bilibili: [不想睡觉猫头猫](https://space.bilibili.com/12866223);
 3. Follow the author on [Xiaohongshu](https://www.xiaohongshu.com/user/profile/5ce6085200000000050213a6).
+
+If this fork's TXT playlist import and other additions are useful to you, a Star or an issue on [this repository](https://github.com/M9638318/Musicfree) is welcome.
+
+## Usage terms (inherited from upstream — please comply)
+
+This project is licensed under AGPL 3.0. In addition:
+
+1. When packaging or redistributing, **keep a link to the source**: <https://github.com/maotoumao/MusicFree> (this fork's changes are also released under AGPL 3.0 — please keep this repository's link as well);
+2. Do not use it for commercial purposes; use the code legally;
+3. License changes will be announced in the upstream GitHub repository without separate notice.
+
+> [!CAUTION]
+> "MusicFree" apps on <ins>Xiaomi / Huawei / vivo app stores</ins> are not this app — **they are adware reusing its name and logo**. Paid or cracked builds on other stores or platforms are unrelated to this repository as well.
 
 ## Changelog
 
-[See here](./changelog.md)
+See [changelog.md](./changelog.md) for upstream and fork changes, and [Releases](https://github.com/M9638318/Musicfree/releases) for APKs and notes.
 
 ---
 
-This project is for learning and reference only and is licensed under AGPL 3.0. Use it in compliance with applicable laws; commercial use is prohibited.
+This project is for learning and reference only and is licensed under AGPL 3.0. Use it in compliance with applicable laws; commercial use is prohibited. Based on [maotoumao/MusicFree](https://github.com/maotoumao/MusicFree); original copyright belongs to the original author.
