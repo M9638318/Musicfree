@@ -15,6 +15,7 @@ import {
     type SetupOptions,
 } from '@/native/audioEngine';
 import { isLocalPlatform, isSameMediaRef, mediaKey } from '@/utils/media';
+import { isTrialDuration } from '@/utils/trialDetect';
 
 import { nativeDisplayFields } from './nativeDisplay';
 import { skipIndexIn, type PlayQueue } from './queue';
@@ -51,6 +52,8 @@ interface Slot {
     preferredLocalPath?: string;
     /** 本源地址播放出错后的重发：只走相似歌兜底；运行时态，同 preferredLocalPath */
     similarOnly?: boolean;
+    /** 试听片段换源：允许跨插件找同一首歌的完整版，即便没开失败换源 */
+    trialSwitch?: boolean;
 }
 
 /** SlotController 回读 Player 态 + 上报状态的回调 */
@@ -71,6 +74,10 @@ export interface SlotHooks {
     onPauseAfterCurrentChange(enabled: boolean): void;
     /** 播放最终失败（用户可感知，如畸形项无法下发）：上报供 UI 提示 */
     onError(error: PlayerError): void;
+    /** 是否启用「试听片段自动换源」（可选，缺省关闭） */
+    trialSwitchEnabled?(): boolean;
+    /** 检测到试听片段、开始跨插件换完整音源（供 UI 轻提示） */
+    onTrialSwitch?(item: MusicItem): void;
 }
 
 export interface SlotControllerDeps {
@@ -108,6 +115,8 @@ export class SlotController {
     readonly #cellularBlockedSlots = new Set<number>();
     /** 预取拉源失败的次曲 load（slotId）：原生切过去会复用这次失败、不再拉源，故切歌换新身份、晋升后的 E_RESOLVE 重拉一次 */
     readonly #prefetchFailedSlots = new Set<number>();
+    /** 已判为试听并换过源的 load（slotId）：防同一槽重复换源 */
+    readonly #trialSwitchedSlots = new Set<number>();
     /** 出错延迟跳的取消句柄（可取消：用户命令 / 暂停 / seek / dispose 时取消） */
     #skipAbort: AbortController | null = null;
     /**
@@ -429,6 +438,7 @@ export class SlotController {
                 allowSimilarFallback: true,
                 preferredLocalPath: match.slot.preferredLocalPath,
                 similarOnly: match.slot.similarOnly,
+                allowTrialSwitch: match.slot.trialSwitch,
             },
         );
         if (this.#disposed) {
@@ -604,12 +614,31 @@ export class SlotController {
         // 进入 reconciler：等待在途切换 op 完成（#current 已提交且 onCurrentChange 已触发），再比对已提交的
         // #current.slotId，丢弃切歌时迟到的旧 tick，以及过渡窗口中 native 已晋升但 JS 尚未处理的 next tick
         return this.#reconcile(() => {
-            if (this.#current?.slotId === slotId) {
-                this.#hooks.onProgress(progress);
+            const slot = this.#current;
+            if (slot?.slotId !== slotId) {
+                return Promise.resolve();
+            }
+            this.#hooks.onProgress(progress);
+            if (this.#shouldSwitchTrialSource(slot, progress)) {
+                this.#trialSwitchedSlots.add(slot.slotId);
+                this.#cache.invalidate(slot.cacheKey);
+                this.#hooks.onTrialSwitch?.(slot.item);
+                return this.#reloadCurrent(slot, true, true);
             }
             return Promise.resolve();
         });
     };
+
+    /** 实测时长明显短于标称且自身很短 = 试听片段；仅对在线音源、每槽换一次 */
+    #shouldSwitchTrialSource(slot: Slot, progress: Progress): boolean {
+        return (
+            (this.#hooks.trialSwitchEnabled?.() ?? false) &&
+            !slot.similarOnly &&
+            !isLocalPlatform(slot.item.platform) &&
+            !this.#trialSwitchedSlots.has(slot.slotId) &&
+            isTrialDuration(progress.duration, slot.item.duration)
+        );
+    }
 
     // —— 内部实现 ——
 
@@ -798,7 +827,11 @@ export class SlotController {
     }
 
     /** 重发当前槽（新 slotId + 重解析；顺带拾取新学到 / 已忘记的 streamType） */
-    async #reloadCurrent(slot: Slot, similarOnly?: boolean): Promise<void> {
+    async #reloadCurrent(
+        slot: Slot,
+        similarOnly?: boolean,
+        trialSwitch?: boolean,
+    ): Promise<void> {
         if (this.#current !== slot || this.#intent === 'stopped') {
             return;
         }
@@ -807,6 +840,7 @@ export class SlotController {
             slot.quality,
             slot.preferredLocalPath,
             similarOnly,
+            trialSwitch,
         );
         await this.#commitRebuild(rebuilt, this.#renewedNext());
     }
@@ -1046,6 +1080,7 @@ export class SlotController {
         quality: QualityKey,
         preferredLocalPath?: string,
         similarOnly?: boolean,
+        trialSwitch?: boolean,
     ): Slot {
         const slotId = ++this.#slotSeq;
         const cacheKey = sourceCacheKey(item, quality);
@@ -1067,6 +1102,7 @@ export class SlotController {
             quality,
             preferredLocalPath,
             similarOnly,
+            trialSwitch,
         };
     }
 

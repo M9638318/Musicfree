@@ -1,4 +1,8 @@
-import { canPlayMusicItem, filterPlayableCandidates } from './playability';
+import {
+    canPlayMusicItem,
+    filterPlayableCandidates,
+    isTrialMediaSource,
+} from './playability';
 
 import type { Plugin } from '@/core/plugin';
 import type { MusicItem } from '@/types';
@@ -100,5 +104,73 @@ describe('filterPlayableCandidates', () => {
         await expect(
             filterPlayableCandidates(items, [p], 3, 20),
         ).resolves.toEqual([song('4', 'D')]);
+    });
+
+    it('30 秒试听候选被剔除，保留完整版候选', async () => {
+        const p = plugin('test', async item =>
+            item.id === '1'
+                ? { url: 'https://ex/trial.mp3', size: 480_000 }
+                : { url: 'https://ex/full.mp3', size: 3_500_000 },
+        );
+        const items = [
+            { ...song('1', 'A'), duration: 210_000 },
+            { ...song('2', 'B'), duration: 210_000 },
+        ];
+        await expect(filterPlayableCandidates(items, [p])).resolves.toEqual([
+            { ...song('2', 'B'), duration: 210_000 },
+        ]);
+    });
+});
+
+describe('isTrialMediaSource', () => {
+    const originalFetch = global.fetch;
+
+    afterEach(() => {
+        global.fetch = originalFetch;
+    });
+
+    it('用 Range 响应估算并识别试听片段', async () => {
+        const fetchMock = jest.fn(async () => ({
+            status: 206,
+            headers: {
+                get: (name: string) =>
+                    name === 'Content-Range' ? 'bytes 0-0/480000' : null,
+            },
+            body: undefined,
+        }));
+        global.fetch = fetchMock as unknown as typeof fetch;
+
+        await expect(
+            isTrialMediaSource({ url: 'https://ex/trial.mp3' }, 210_000),
+        ).resolves.toBe(true);
+        expect(fetchMock).toHaveBeenCalledWith(
+            'https://ex/trial.mp3',
+            expect.objectContaining({
+                headers: expect.objectContaining({ Range: 'bytes=0-0' }),
+            }),
+        );
+    });
+
+    it('完整音频大小放行；不支持 Range 时保守放行', async () => {
+        global.fetch = jest.fn(async () => ({
+            status: 206,
+            headers: {
+                get: (name: string) =>
+                    name === 'Content-Range' ? 'bytes 0-0/3500000' : null,
+            },
+            body: undefined,
+        })) as unknown as typeof fetch;
+        await expect(
+            isTrialMediaSource({ url: 'https://ex/full.mp3' }, 210_000),
+        ).resolves.toBe(false);
+
+        global.fetch = jest.fn(async () => ({
+            status: 200,
+            headers: { get: () => null },
+            body: undefined,
+        })) as unknown as typeof fetch;
+        await expect(
+            isTrialMediaSource({ url: 'https://ex/unknown.mp3' }, 210_000),
+        ).resolves.toBe(false);
     });
 });

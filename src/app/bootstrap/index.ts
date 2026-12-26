@@ -103,6 +103,10 @@ export async function bootstrap(): Promise<void> {
         }
     });
     player.subscribePlaybackStarted(item => history.add(item));
+    // 试听片段自动换源：轻提示一次，让用户知道是版本身而非歌坏了
+    player.subscribeTrialSwitch(() => {
+        showToast(t('feedback.playback.trialSourceSwitched'));
+    });
 
     try {
         // 歌单启动迁移：读 legacy LocalSheet.* → 写干净 Playlist.*（setup 恒 resolve、独立于插件/播放器）

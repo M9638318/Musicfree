@@ -41,6 +41,8 @@ export interface ConfigSchema {
     'basic.playQualityOrder': 'asc' | 'desc';
     /** 播放：播放失败时尝试更换音源（跨插件找相似歌） */
     'basic.tryChangeSourceWhenPlayFail': boolean;
+    /** 播放：检测到试听片段时自动从其他插件找同一首歌的完整音源 */
+    'basic.autoSwitchTrialSource': boolean;
     /** 播放：音频缓存上限（字节；= 边下边播缓存） */
     'basic.maxCacheSize': number;
     /** 历史：最近播放记录上限（条，1–1000） */
@@ -220,6 +222,7 @@ export const configDefaults: Partial<ConfigSchema> = {
     'basic.defaultPlayQuality': 'standard',
     'basic.playQualityOrder': 'asc',
     'basic.tryChangeSourceWhenPlayFail': false,
+    'basic.autoSwitchTrialSource': true,
     'basic.maxCacheSize': 512 * 1024 * 1024,
     'basic.maxHistoryLen': 50,
     /** 歌单默认按加入时间倒序：第一首=最近加入、封面随之 */
@@ -315,6 +318,7 @@ export const configRules = {
     'basic.defaultPlayQuality': isQualityKey,
     'basic.playQualityOrder': oneOf('asc', 'desc'),
     'basic.tryChangeSourceWhenPlayFail': isBoolean,
+    'basic.autoSwitchTrialSource': isBoolean,
     // 沿用 legacy 设置页的产品区间 100MB–8192MB（落库单位为字节）
     'basic.maxCacheSize': integerInRange(100 * 1024 * 1024, 8192 * 1024 * 1024),
     // legacy 选项最大 500，此处放宽上限、只挡会撑爆内存的量级

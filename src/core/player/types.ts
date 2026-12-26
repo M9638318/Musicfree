@@ -203,6 +203,8 @@ export interface IPlayer {
     subscribeProgress(cb: (progress: Progress) => void): () => void;
     /** 播放失败（用户可感知）；命令式端口供 UI 弹提示，返回退订 */
     subscribeError(cb: (error: PlayerError) => void): () => void;
+    /** 检测到试听片段并自动切换音源时通知，供 UI 轻提示 */
+    subscribeTrialSwitch(cb: (item: MusicItem) => void): () => void;
 }
 
 /** 构造注入依赖（全接口，app/container 按拓扑序装配） */

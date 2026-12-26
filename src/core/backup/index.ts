@@ -205,6 +205,7 @@ const SETTINGS_WHITELIST: readonly Exclude<
     'basic.defaultPlayQuality',
     'basic.playQualityOrder',
     'basic.tryChangeSourceWhenPlayFail',
+    'basic.autoSwitchTrialSource',
     'basic.maxCacheSize',
     'basic.maxHistoryLen',
     'playlist.defaultMusicSortMode',

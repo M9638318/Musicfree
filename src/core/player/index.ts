@@ -108,6 +108,7 @@ export class Player implements IPlayer {
     readonly #stateListeners = new Set<(state: PlaybackState) => void>();
     readonly #progressListeners = new Set<(progress: Progress) => void>();
     readonly #errorListeners = new Set<(error: PlayerError) => void>();
+    readonly #trialSwitchListeners = new Set<(item: MusicItem) => void>();
     readonly #pauseAfterCurrentListeners = new Set<
         (enabled: boolean) => void
     >();
@@ -139,6 +140,9 @@ export class Player implements IPlayer {
                 onProgress: this.#handleProgress,
                 onPauseAfterCurrentChange: this.#handlePauseAfterCurrentChange,
                 onError: this.#handleError,
+                trialSwitchEnabled: () =>
+                    this.#config.get('basic.autoSwitchTrialSource') ?? true,
+                onTrialSwitch: this.#handleTrialSwitch,
             },
         });
     }
@@ -571,6 +575,13 @@ export class Player implements IPlayer {
         };
     }
 
+    subscribeTrialSwitch(cb: (item: MusicItem) => void): () => void {
+        this.#trialSwitchListeners.add(cb);
+        return () => {
+            this.#trialSwitchListeners.delete(cb);
+        };
+    }
+
     // —— 会话恢复 ——
 
     async #restoreSession(): Promise<void> {
@@ -722,6 +733,10 @@ export class Player implements IPlayer {
 
     #handleError = (error: PlayerError): void => {
         this.#errorListeners.forEach(cb => cb(error));
+    };
+
+    #handleTrialSwitch = (item: MusicItem): void => {
+        this.#trialSwitchListeners.forEach(cb => cb(item));
     };
 
     /**

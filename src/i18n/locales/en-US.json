@@ -161,7 +161,8 @@
         "playback": {
             "invalidItem": "This song can’t be played",
             "cellularBlocked": "Mobile data playback is off",
-            "localFileUnavailable": "Can't play. If the file is missing, rescan in Local Music. It may also be damaged or in an unsupported format."
+            "localFileUnavailable": "Can't play. If the file is missing, rescan in Local Music. It may also be damaged or in an unsupported format.",
+            "trialSourceSwitched": "Preview clip detected, switching to a full source"
         },
         "download": {
             "addedToQueue": "Added to the download queue",
@@ -1902,6 +1903,8 @@
             "cellularNetworkHint": "When off, songs that need a network connection won’t play on mobile data; local and downloaded songs are unaffected",
             "tryChangeSourceWhenPlayFail": "Try another source when playback fails",
             "tryChangeSourceWhenPlayFailHint": "Looks for a similar song from other plugins",
+            "autoSwitchTrialSource": "Switch away from preview clips",
+            "autoSwitchTrialSourceHint": "When a source only plays a ~30-second preview, automatically look for the full song in other plugins",
             "quality": "Playback quality"
         },
         "download": {

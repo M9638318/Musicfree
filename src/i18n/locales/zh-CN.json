@@ -160,7 +160,8 @@
         "playback": {
             "invalidItem": "无法播放此歌曲",
             "cellularBlocked": "已关闭移动网络播放，可在设置中开启",
-            "localFileUnavailable": "无法播放。若找不到文件，可在「本地音乐」重新扫描。也可能是格式不支持或文件损坏。"
+            "localFileUnavailable": "无法播放。若找不到文件，可在「本地音乐」重新扫描。也可能是格式不支持或文件损坏。",
+            "trialSourceSwitched": "检测到试听片段，正在切换完整音源"
         },
         "download": {
             "addedToQueue": "已加入下载队列",
@@ -1761,6 +1762,8 @@
             "cellularNetworkHint": "关闭时，移动数据下不播放需要联网的歌曲；本地音乐与已下载的歌不受影响",
             "tryChangeSourceWhenPlayFail": "播放失败时尝试更换音源",
             "tryChangeSourceWhenPlayFailHint": "从其他插件查找相似歌曲",
+            "autoSwitchTrialSource": "试听片段自动换源",
+            "autoSwitchTrialSourceHint": "只播 30 秒左右的试听音频时，自动从其他插件查找同一首歌的完整版",
             "quality": "播放音质"
         },
         "download": {

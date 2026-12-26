@@ -73,6 +73,11 @@ export function PlaybackSection() {
                     'settings.playback.tryChangeSourceWhenPlayFailHint',
                 )}
             />
+            <SwitchRow
+                configKey="basic.autoSwitchTrialSource"
+                label={t('settings.playback.autoSwitchTrialSource')}
+                description={t('settings.playback.autoSwitchTrialSourceHint')}
+            />
             <ChoiceRow
                 configKey="basic.defaultPlayQuality"
                 label={t('settings.playback.quality')}

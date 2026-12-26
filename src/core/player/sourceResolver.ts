@@ -199,6 +199,11 @@ export interface ResolveOptions {
     preferredLocalPath?: string;
     /** 本插件给的地址已确认播不了：跳过本插件 / 替代源与内嵌直链，只走相似歌兜底 */
     similarOnly?: boolean;
+    /**
+     * 已确认当前音源是试听片段：即使没开「播放失败时尝试更换音源」也允许跨插件找完整版。
+     * 试听不是播放错误，不会触发正常的失败换源链路。
+     */
+    allowTrialSwitch?: boolean;
 }
 
 /**
@@ -381,12 +386,11 @@ export class SourceResolver {
         if (embedded) {
             return embedded;
         }
-        // 3. 相似歌兜底：跨启用插件模糊搜索换一首能播的（仅播放 + 配置开启）
-        if (
-            opts.allowSimilarFallback &&
-            this.similarFallbackEnabled() &&
-            Date.now() < deadline
-        ) {
+        // 3. 相似歌兜底：跨启用插件模糊搜索同一首歌的完整版（播放失败换源，或试听片段自动换源）
+        const canTrySimilar =
+            (opts.allowSimilarFallback && this.similarFallbackEnabled()) ||
+            opts.allowTrialSwitch;
+        if (canTrySimilar && Date.now() < deadline) {
             const r = await this.#trySimilar(item, quality, deadline);
             if (r) {
                 return { ...r, similar: true };
