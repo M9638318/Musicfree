@@ -29,6 +29,7 @@
 
 ### 修复
 
+- 修复搜索歌词时点回当前歌自身的歌词会提示「不能将歌曲关联到自身」的问题：现在等同「恢复默认歌词」，清掉手动关联或编辑回到本歌自带歌词
 - 修复批量下载更高音质时，已有歌曲可能被换成更低音质的问题
 - 修复暂停时调整均衡器或音效，继续播放后听到的效果和设置不符的问题
 - 修复按住音效参数的滑块不动再松手，数值跳回旧值的问题
@@ -73,6 +74,7 @@
 
 ### Fixed
 
+- Selecting the target song’s own entry in lyric search now restores default lyrics instead of showing "Can't link a song to itself", clearing a manual lyric link or edit
 - Batch downloads at a higher quality could replace an existing song with a lower-quality file
 - Playback could resume with the wrong EQ or effects after changes made while paused
 - Effect sliders could jump back to an old value when released after a long press

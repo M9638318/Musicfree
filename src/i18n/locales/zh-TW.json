@@ -249,10 +249,11 @@
         "noSourceHint": "啟用支援歌詞搜尋的插件後再試",
         "associateSuccess": "已關聯歌詞",
         "associateFailed": "關聯失敗，請重試",
-        "associateSelf": "不能將歌曲關聯到自身",
+        "defaultLyricTag": "預設歌詞",
         "a11y": {
             "input": "歌詞搜尋關鍵字",
-            "result": "關聯歌詞：{fields}"
+            "result": "關聯歌詞：{fields}",
+            "restoreDefault": "恢復預設歌詞：{fields}"
         }
     },
     "editLyric": {

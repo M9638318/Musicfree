@@ -249,10 +249,11 @@
         "noSourceHint": "启用支持歌词搜索的插件后再试",
         "associateSuccess": "已关联歌词",
         "associateFailed": "关联失败，请重试",
-        "associateSelf": "不能将歌曲关联到自身",
+        "defaultLyricTag": "默认歌词",
         "a11y": {
             "input": "歌词搜索关键词",
-            "result": "关联歌词：{fields}"
+            "result": "关联歌词：{fields}",
+            "restoreDefault": "恢复默认歌词：{fields}"
         }
     },
     "editLyric": {

@@ -250,10 +250,11 @@
         "noSourceHint": "Enable a plugin that supports lyric search, then try again",
         "associateSuccess": "Lyrics linked",
         "associateFailed": "Couldn't link lyrics, please try again",
-        "associateSelf": "Can't link a song to itself",
+        "defaultLyricTag": "Default lyrics",
         "a11y": {
             "input": "Lyric search query",
-            "result": "Link lyrics: {fields}"
+            "result": "Link lyrics: {fields}",
+            "restoreDefault": "Restore default lyrics: {fields}"
         }
     },
     "editLyric": {

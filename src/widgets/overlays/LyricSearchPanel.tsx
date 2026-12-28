@@ -105,6 +105,8 @@ function useLyricSearch(plugin: Plugin | undefined, query: string) {
 interface LyricResultRowProps {
     item: LyricItem;
     onSelect: (item: LyricItem) => void;
+    /** 本行正是目标歌自身：点它等同「恢复默认歌词」，而非自关联 */
+    self?: boolean;
     /** 本行正在关联：尾部显示 spinner（关联进行中的忙态反馈） */
     loading?: boolean;
 }
@@ -116,6 +118,7 @@ interface LyricResultRowProps {
 const LyricResultRow = memo(function LyricResultRowView({
     item,
     onSelect,
+    self,
     loading,
 }: LyricResultRowProps) {
     const t = useT();
@@ -139,11 +142,15 @@ const LyricResultRow = memo(function LyricResultRowView({
             : [];
     const preview = previewLines.join('\n');
     // 读屏名组合所有可辨识字段（缺失字段不产生空标点）+ 首行预览
-    const a11yLabel = t('lyricSearchPanel.a11y.result', {
-        fields: [title, ...metaParts, item.platform, previewLines[0]]
-            .filter(Boolean)
-            .join('，'),
-    });
+    const fields = [title, ...metaParts, item.platform, previewLines[0]]
+        .filter(Boolean)
+        .join('，');
+    const a11yLabel = t(
+        self
+            ? 'lyricSearchPanel.a11y.restoreDefault'
+            : 'lyricSearchPanel.a11y.result',
+        { fields },
+    );
     return (
         <ListItem
             title={
@@ -156,6 +163,9 @@ const LyricResultRow = memo(function LyricResultRowView({
                         {title}
                     </Text>
                     <Tag label={item.platform} />
+                    {self ? (
+                        <Tag label={t('lyricSearchPanel.defaultLyricTag')} />
+                    ) : null}
                 </Box>
             }
             subtitle={
@@ -283,18 +293,24 @@ function LyricSearchPanelView({
         refetch().catch(() => {});
     }, [refetch]);
 
-    // 点结果行 → 关联到 target：先拦自引用（点到当前歌自身），否则取权威词落库；成功关面板、失败留面板重试
+    // 点结果行 → 若正是目标歌自身，等同「恢复默认歌词」（清掉手动关联/编辑，回到音源自带词）；
+    // 否则取权威词关联到 target。成功关面板、失败留面板重试
     const onSelect = useCallback(
         async (item: LyricItem) => {
             if (busy) {
                 return;
             }
-            if (isSameMediaRef(target, item)) {
-                showToast(t('lyricSearchPanel.associateSelf'));
-                return;
-            }
+            const self = isSameMediaRef(target, item);
             setAssociatingKey(mediaKey(item));
             try {
+                if (self) {
+                    await lyric.resetLyric(target);
+                    showToast(t('musicDetail.restoreDefaultLyricSuccess'), {
+                        type: 'success',
+                    });
+                    close();
+                    return;
+                }
                 const ok = await lyric.associateLyric(target, item);
                 if (ok) {
                     showToast(t('lyricSearchPanel.associateSuccess'), {
@@ -307,9 +323,14 @@ function LyricSearchPanelView({
                     type: 'error',
                 });
             } catch {
-                showToast(t('lyricSearchPanel.associateFailed'), {
-                    type: 'error',
-                });
+                showToast(
+                    t(
+                        self
+                            ? 'feedback.operationFailed'
+                            : 'lyricSearchPanel.associateFailed',
+                    ),
+                    { type: 'error' },
+                );
             }
             setAssociatingKey(null);
         },
@@ -321,10 +342,11 @@ function LyricSearchPanelView({
             <LyricResultRow
                 item={item}
                 onSelect={onSelect}
+                self={isSameMediaRef(target, item)}
                 loading={mediaKey(item) === associatingKey}
             />
         ),
-        [onSelect, associatingKey],
+        [onSelect, associatingKey, target],
     );
 
     // 关联进行中锁定换源（避免关联目标与当前展示来源错位）
