@@ -103,11 +103,11 @@ See the [illustrated installation guide](https://musicfree.catcat.work/usage/mob
 
 ## Download
 
-Android APKs built from this fork are published on **[this repository's Releases page](https://github.com/M9638318/Musicfree/releases)**; the latest is `v1.0.4-txt-import`:
+Android APKs built from this fork are published on **[this repository's Releases page](https://github.com/M9638318/Musicfree/releases)**; the latest is `v1.0.5-txt-import`:
 
-- Direct download: [MusicFree-v1.0.4-txt-import-arm64-v8a.apk](https://github.com/M9638318/Musicfree/releases/download/v1.0.4-txt-import/MusicFree-v1.0.4-txt-import-arm64-v8a.apk)
-- Checksum: [SHA256SUMS.txt](https://github.com/M9638318/Musicfree/releases/download/v1.0.4-txt-import/SHA256SUMS.txt)
-- SHA256: `5e0c9e2fd414a856e9c675793ae7a3aa958dff42578681ed5e3352d6daf4cfc0`
+- Direct download: [MusicFree-v1.0.5-txt-import-arm64-v8a.apk](https://github.com/M9638318/Musicfree/releases/download/v1.0.5-txt-import/MusicFree-v1.0.5-txt-import-arm64-v8a.apk)
+- Checksum: [SHA256SUMS.txt](https://github.com/M9638318/Musicfree/releases/download/v1.0.5-txt-import/SHA256SUMS.txt)
+- SHA256: `7826ca0c68245bfa7232732f0a8faabd3fb302698a3a23d2298511c235041444`
 
 Notes: arm64-v8a release build only, signed with the bundled debug.keystore so it can be installed over earlier builds with the same signature; if Android reports a signature conflict, uninstall the old version first. For the upstream app (including HarmonyOS), use the [upstream releases page](https://github.com/maotoumao/MusicFree/releases).
 
