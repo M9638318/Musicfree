@@ -15,14 +15,14 @@
 </div>
 
 > [!IMPORTANT]
-> **This repository is an unofficial personal fork of [maotoumao/MusicFree](https://github.com/maotoumao/MusicFree), and currently ships Android (arm64-v8a) builds only.** The fork focuses on a complete TXT playlist import flow, plus automatic translation of foreign lyrics and automatic switching away from trial clips. Everything else follows upstream. For the original app (Android / HarmonyOS) and the desktop app, go to upstream. This fork follows upstream's license and usage terms; copyright belongs to the original author.
+> **This repository is an unofficial personal fork of [maotoumao/MusicFree](https://github.com/maotoumao/MusicFree), shipping both Android (arm64-v8a) and Windows desktop (x64) installers.** The fork focuses on a complete TXT playlist import flow, plus automatic translation of foreign lyrics, automatic switching away from trial clips and automatic cross-plugin lyric search. Everything else follows upstream. The Windows desktop source lives in [`windows-desktop/`](./windows-desktop) and matches the Android enhancements. For the original app (Android / HarmonyOS) and upstream desktop builds (macOS / Linux etc.), go to upstream. This fork follows upstream's license and usage terms; copyright belongs to the original author.
 
 ## Introduction
 
-This repository is based on upstream MusicFree, a free, plugin-based, customizable, ad-free music player that supports Android and HarmonyOS with dedicated layouts for phones, tablets, foldables and in-car landscape screens. This fork only builds an Android release APK.
+This repository is based on upstream MusicFree, a free, plugin-based, customizable, ad-free music player that supports Android and HarmonyOS with dedicated layouts for phones, tablets, foldables and in-car landscape screens. This fork builds an Android release APK and maintains a Windows desktop app (based on upstream MusicFreeDesktop) under [`windows-desktop/`](./windows-desktop) with the same enhancements.
 
 - Upstream repository: <https://github.com/maotoumao/MusicFree>
-- Upstream desktop app (not provided by this fork): <https://github.com/maotoumao/MusicFreeDesktop>
+- Upstream desktop repository: <https://github.com/maotoumao/MusicFreeDesktop> (this fork's Windows desktop source: [`windows-desktop/`](./windows-desktop))
 - Upstream docs / plugin guides: <https://musicfree.catcat.work> (this fork does not publish updates through the upstream WeChat account)
 
 > [!NOTE]
@@ -39,6 +39,7 @@ This repository is based on upstream MusicFree, a free, plugin-based, customizab
 - **Auto-switch from trial clips**: if measured playback duration is much shorter than the nominal duration, the player looks for a full version from another enabled plugin and notifies you; happens once per song and does not affect local music.
 - **Sound effect fallback (system equalizer)**: upstream's in-house audio effect engine (equalizer / effects / effect packs) is a closed-source component enabled only in officially signed builds. On non-official builds, opening sound effects automatically switches to the **Android system equalizer** (on/off, device presets, manual bands; depends on device support); if the device has none, the unavailable notice is shown and music plays without effects.
 - **Self-contained builds**: TagLib and utfcpp sources are vendored, so no submodule init is needed. GitHub Actions signs release builds with the bundled `android/app/debug.keystore`, so they can be installed over older builds with the same signature.
+- **Windows desktop app**: under [`windows-desktop/`](./windows-desktop), based on upstream MusicFreeDesktop, with the same enhancements as the Android fork: TXT playlist import (drag & drop, encoding detection, multi-plugin background matching, resumable progress, candidate selection, local playlist creation), auto-switch from trial clips, auto-translation of foreign lyrics (Youdao / Tencent first, optional Baidu Translate AppID/key and DeepL key as fallbacks) and automatic cross-plugin lyric search when lyrics are missing. Matching switches and descriptions are added in Settings; the existing audio effects system is untouched.
 - Everything else (playback, lyrics, themes, local music, backup & restore, etc.) matches upstream. See [changelog.md](./changelog.md) and [Releases](https://github.com/M9638318/Musicfree/releases) for this fork's additions.
 
 ## Features
@@ -103,7 +104,19 @@ See the [illustrated installation guide](https://musicfree.catcat.work/usage/mob
 
 ## Download
 
-Android APKs built from this fork are published on **[this repository's Releases page](https://github.com/M9638318/Musicfree/releases)**; the latest is `v1.0.5-txt-import`:
+Installers built from this fork are published on **[this repository's Releases page](https://github.com/M9638318/Musicfree/releases)**.
+
+### Windows desktop (x64)
+
+- Direct download: [MusicFree-1.0.2-win32-x64-setup.exe](https://github.com/M9638318/Musicfree/releases/download/windows-v1.0.2/MusicFree-1.0.2-win32-x64-setup.exe)
+- Release page: [windows-v1.0.2](https://github.com/M9638318/Musicfree/releases/tag/windows-v1.0.2)
+- SHA256: `ce6db0540b679433dd310f4202d8c4c95c39f9e8eb58a115088ab9e793bb8d8b`
+- Requires Windows 10 / 11 x64. Standard setup wizard: installs to `C:\Program Files\MusicFree` by default, creates Start Menu shortcuts and an Apps & Features uninstall entry, optionally creates a desktop shortcut (unchecked by default), registers "Open with" entries for audio files, `.mfeffect` effect packs and the `musicfree://` protocol, and keeps user data in `%APPDATA%` on uninstall.
+- Note: the installer was cross-built on Linux and has not been installed on a real Windows machine yet. See [`windows-desktop/README.md`](./windows-desktop/README.md) for features, source and local build instructions.
+
+### Android (arm64-v8a)
+
+The latest is `v1.0.5-txt-import`:
 
 - Direct download: [MusicFree-v1.0.5-txt-import-arm64-v8a.apk](https://github.com/M9638318/Musicfree/releases/download/v1.0.5-txt-import/MusicFree-v1.0.5-txt-import-arm64-v8a.apk)
 - Checksum: [SHA256SUMS.txt](https://github.com/M9638318/Musicfree/releases/download/v1.0.5-txt-import/SHA256SUMS.txt)
@@ -173,6 +186,25 @@ Checks: `npx tsc --noEmit`, `npm run lint`, `npm run depcruise`, `npx jest`.
 ### Building a release APK (GitHub Actions)
 
 Run **Build Android** manually from the Actions tab with `build_type = release` and `abi = arm64-v8a` (only the repository owner can trigger it). The workflow signs the release build with the bundled `android/app/debug.keystore`, so no extra secrets are needed; the output is uploaded as an artifact — publish it to Releases for long-term hosting.
+
+### Windows desktop
+
+The source is in `windows-desktop/` (based on upstream MusicFreeDesktop, Electron + React + TypeScript). Requires Node.js 22, pnpm 9 and Windows 10/11 x64:
+
+```powershell
+cd windows-desktop
+pnpm install --frozen-lockfile
+npx tsc --noEmit -p tsconfig.json
+pnpm test
+pnpm run lint
+$env:NODE_ENV = "production"; pnpm run package
+# Installer (choose one):
+makensis /INPUTCHARSET UTF8 release\build-windows.nsi          # standard NSIS wizard
+# or with Inno Setup 7 installed:
+& "C:\Program Files (x86)\Inno Setup 7\ISCC.exe" "/DMyAppVersion=1.0.2" "/DMyAppId=E7F1A6D2-5B3C-4F80-9A7E-2C6D4B8F1A90" .\release\build-windows.iss
+```
+
+You can also run **Build Windows Desktop** manually in the Actions tab, or push a `windows-v*` tag to build and publish a Release automatically. The Linux cross-build steps (used for the current installer) are documented in [`windows-desktop/README.md`](./windows-desktop/README.md).
 
 ## Support the project
 

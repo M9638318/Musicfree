@@ -1,0 +1,438 @@
+// ============================================================================
+// PlaylistTextImportPage — TXT 歌单导入页面样式
+// ============================================================================
+
+.p-txt-import {
+    padding-top: var(--space-4);
+    padding-bottom: var(--space-6);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+
+    // ── 页头 ──
+    &__header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: var(--space-4);
+    }
+
+    &__title {
+        font-size: var(--text-title-size);
+        font-weight: var(--font-weight-bold);
+        line-height: var(--text-title-leading);
+        color: var(--color-text-primary);
+    }
+
+    &__subtitle {
+        margin-top: 4px;
+        font-size: var(--text-sm);
+        color: var(--color-text-secondary);
+    }
+
+    // ── 文件选择 / 拖放区 ──
+    &__drop {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-3);
+        padding: 36px var(--space-5);
+        border: 1.5px dashed var(--color-border-default);
+        border-radius: var(--radius-lg);
+        background: var(--color-bg-fill-subtle);
+        text-align: center;
+        transition:
+            border-color 0.15s ease,
+            background 0.15s ease;
+
+        &.is-dragging {
+            border-color: var(--color-border-brand);
+            background: var(--color-bg-brand-subtle);
+        }
+
+        &.is-compact {
+            flex-direction: row;
+            text-align: left;
+            padding: 14px var(--space-5);
+            gap: var(--space-4);
+        }
+    }
+
+    &__drop-icon {
+        color: var(--color-text-tertiary);
+        flex-shrink: 0;
+    }
+
+    &__drop-text {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    &__drop-title {
+        font-size: var(--text-base);
+        font-weight: var(--font-weight-medium);
+        color: var(--color-text-primary);
+    }
+
+    &__drop-sub {
+        font-size: var(--text-sm);
+        color: var(--color-text-tertiary);
+    }
+
+    &__file-info {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    &__file-name {
+        font-size: var(--text-base);
+        font-weight: var(--font-weight-medium);
+        color: var(--color-text-primary);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__file-meta {
+        font-size: var(--text-sm);
+        color: var(--color-text-secondary);
+    }
+
+    // ── 解析信息 + 顺序选择 ──
+    &__options {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-4);
+        flex-wrap: wrap;
+    }
+
+    &__parse-note {
+        font-size: var(--text-sm);
+        color: var(--color-text-secondary);
+    }
+
+    &__order {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+    }
+
+    &__order-label {
+        font-size: var(--text-sm);
+        color: var(--color-text-secondary);
+        white-space: nowrap;
+    }
+
+    // ── 提示条 ──
+    &__notice {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        padding: 10px var(--space-4);
+        border-radius: var(--radius-md);
+        background: var(--color-bg-fill-subtle);
+        color: var(--color-text-secondary);
+        font-size: var(--text-sm);
+    }
+
+    // ── 统计卡片 ──
+    &__stats {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: var(--space-3);
+    }
+
+    &__stat {
+        padding: var(--space-3) var(--space-4);
+        border-radius: var(--radius-md);
+        border: 1px solid var(--color-border-default);
+        background: var(--color-bg-card);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+
+        &.is-matched .p-txt-import__stat-value {
+            color: var(--color-text-success, #34d399);
+        }
+        &.is-review .p-txt-import__stat-value {
+            color: var(--color-text-warning, #facc15);
+        }
+        &.is-missing .p-txt-import__stat-value {
+            color: var(--color-text-error, #f87171);
+        }
+        &.is-pending .p-txt-import__stat-value {
+            color: var(--color-text-secondary);
+        }
+        &.is-skipped .p-txt-import__stat-value {
+            color: var(--color-text-tertiary);
+        }
+    }
+
+    &__stat-value {
+        font-size: var(--text-title-size);
+        font-weight: var(--font-weight-bold);
+        line-height: 1.3;
+        color: var(--color-text-primary);
+    }
+
+    &__stat-label {
+        font-size: var(--text-xs);
+        color: var(--color-text-secondary);
+    }
+
+    // ── 进度条 ──
+    &__progress {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    &__progress-bar {
+        height: 6px;
+        border-radius: 999px;
+        background: var(--color-bg-fill-default);
+        overflow: hidden;
+    }
+
+    &__progress-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: var(--color-bg-brand);
+        transition: width 0.2s ease;
+    }
+
+    &__progress-text {
+        font-size: var(--text-xs);
+        color: var(--color-text-secondary);
+    }
+
+    // ── 操作栏 ──
+    &__actions {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        flex-wrap: wrap;
+    }
+
+    &__actions-spacer {
+        flex: 1;
+    }
+
+    // ── 曲目列表 ──
+    &__list {
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--color-border-default);
+        border-radius: var(--radius-lg);
+        background: var(--color-bg-card);
+        overflow: hidden;
+    }
+
+    &__row {
+        border-bottom: 1px solid var(--color-border-subtle);
+
+        &:last-child {
+            border-bottom: none;
+        }
+
+        &.is-skipped .p-txt-import__row-title {
+            color: var(--color-text-tertiary);
+            text-decoration: line-through;
+        }
+    }
+
+    &__row-head {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+        padding: 10px var(--space-4);
+    }
+
+    &__row-index {
+        width: 32px;
+        flex-shrink: 0;
+        text-align: right;
+        font-size: var(--text-xs);
+        color: var(--color-text-tertiary);
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__row-main {
+        width: 220px;
+        flex-shrink: 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    &__row-title {
+        font-size: var(--text-sm);
+        font-weight: var(--font-weight-medium);
+        color: var(--color-text-primary);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__row-sub {
+        font-size: var(--text-xs);
+        color: var(--color-text-tertiary);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__row-result {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+    }
+
+    &__selected {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+    }
+
+    &__selected-title {
+        font-size: var(--text-sm);
+        color: var(--color-text-primary);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__selected-meta {
+        font-size: var(--text-xs);
+        color: var(--color-text-tertiary);
+    }
+
+    &__review-reason {
+        font-size: var(--text-xs);
+        color: var(--color-text-warning, #facc15);
+    }
+
+    &__badge {
+        flex-shrink: 0;
+        padding: 1px 8px;
+        border-radius: 999px;
+        font-size: var(--text-xs);
+        line-height: 1.6;
+        background: var(--color-bg-fill-default);
+        color: var(--color-text-secondary);
+
+        &.is-matched {
+            background: rgba(52, 211, 153, 0.16);
+            color: #34d399;
+        }
+        &.is-review {
+            background: rgba(250, 204, 21, 0.16);
+            color: #facc15;
+        }
+        &.is-missing {
+            background: rgba(248, 113, 113, 0.16);
+            color: #f87171;
+        }
+        &.is-skipped {
+            color: var(--color-text-tertiary);
+        }
+        &.is-pending {
+            color: var(--color-text-secondary);
+        }
+    }
+
+    &__row-actions {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-shrink: 0;
+    }
+
+    // ── 候选展开 ──
+    &__candidates {
+        margin: 0 var(--space-4) 10px 63px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 6px;
+        border-radius: var(--radius-md);
+        background: var(--color-bg-fill-subtle);
+    }
+
+    &__candidates-empty {
+        padding: 6px 4px;
+        font-size: var(--text-xs);
+        color: var(--color-text-tertiary);
+    }
+
+    &__candidate {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-3);
+        padding: 6px 10px;
+        border: 1px solid transparent;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        text-align: left;
+        cursor: pointer;
+        color: inherit;
+
+        &:hover {
+            background: var(--color-bg-fill-default);
+        }
+
+        &.is-selected {
+            border-color: var(--color-border-brand);
+            background: var(--color-bg-brand-subtle);
+        }
+    }
+
+    &__candidate-main {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+    }
+
+    &__candidate-title {
+        font-size: var(--text-sm);
+        color: var(--color-text-primary);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__candidate-meta {
+        font-size: var(--text-xs);
+        color: var(--color-text-tertiary);
+    }
+
+    &__candidate-check {
+        flex-shrink: 0;
+        font-size: var(--text-xs);
+        color: var(--color-text-brand);
+        font-weight: var(--font-weight-medium);
+    }
+
+    // ── 空状态 ──
+    &__empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-2);
+        padding: 48px 0;
+        color: var(--color-text-tertiary);
+        font-size: var(--text-sm);
+    }
+}

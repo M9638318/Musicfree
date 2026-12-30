@@ -15,14 +15,14 @@
 </div>
 
 > [!IMPORTANT]
-> **本仓库是 [maotoumao/MusicFree](https://github.com/maotoumao/MusicFree) 的个人修改版（非官方），目前只提供 Android（arm64-v8a）安装包。** 修改内容是把 TXT 歌单导入做完整，并补上外文歌词自动翻译、试听片段自动换源等；其余功能与界面沿用上游。原版（Android / HarmonyOS）与桌面版请前往上游仓库。本仓库遵循上游的开源协议与使用约定，代码版权归原作者所有。
+> **本仓库是 [maotoumao/MusicFree](https://github.com/maotoumao/MusicFree) 的个人修改版（非官方），提供 Android（arm64-v8a）与 Windows 桌面版（x64）安装包。** 修改内容是把 TXT 歌单导入做完整，并补上外文歌词自动翻译、试听片段自动换源、歌词缺失时自动跨插件搜索等；其余功能与界面沿用上游。Windows 桌面端源码位于 [`windows-desktop/`](./windows-desktop)，功能与 Android 增强版对齐。原版（Android / HarmonyOS）与上游桌面版（macOS / Linux 等）请前往上游仓库。本仓库遵循上游的开源协议与使用约定，代码版权归原作者所有。
 
 ## 简介
 
-本仓库基于上游 MusicFree 修改。上游是一个插件化、定制化、无广告的免费音乐播放器，支持 Android 与 HarmonyOS，适配手机、平板、折叠屏与车机横屏；本分支只构建 Android release 安装包。
+本仓库基于上游 MusicFree 修改。上游是一个插件化、定制化、无广告的免费音乐播放器，支持 Android 与 HarmonyOS，适配手机、平板、折叠屏与车机横屏；本分支构建 Android release 安装包，并在 [`windows-desktop/`](./windows-desktop) 中维护移植了相同增强功能的 Windows 桌面版（基于上游 MusicFreeDesktop）。
 
 - 上游仓库：<https://github.com/maotoumao/MusicFree>
-- 上游桌面版（本分支不提供，仅上游有）：<https://github.com/maotoumao/MusicFreeDesktop>
+- 上游桌面版仓库：<https://github.com/maotoumao/MusicFreeDesktop>（本分支 Windows 桌面源码见 [`windows-desktop/`](./windows-desktop)）
 - 上游文档/插件说明：<https://musicfree.catcat.work>（本仓库不会通过上游公众号发布更新）
 
 > [!NOTE]
@@ -39,6 +39,7 @@
 - **试听片段自动换源**：播放中实测时长明显短于标称时长时，自动从其他已启用插件查找同一首歌的完整版并提示；每首歌只自动换一次，不影响本地音乐。
 - **音效回退（系统均衡器）**：上游自研音效引擎（均衡器 / 音效 / 音效包）为闭源组件，只在官方签名包启用；本分支在非官方签名包打开音效时自动改用 **Android 系统均衡器**（开关、设备预设、手动频段，功能取决于设备支持），设备不支持时仍会提示并以原声播放。
 - **自包含构建**：TagLib、utfcpp 原生源码已内联到仓库，无需初始化子模块；GitHub Actions 使用仓库自带的 `android/app/debug.keystore` 为 release 包签名，可直接覆盖安装历史版本。
+- **Windows 桌面版**：在 [`windows-desktop/`](./windows-desktop) 中基于上游 MusicFreeDesktop 实现了与 Android 版对齐的增强：TXT 歌单导入（拖放 / 编码检测 / 多插件后台匹配 / 断点续跑 / 候选改选 / 创建本地歌单）、试听片段自动换源、外文歌词自动翻译（有道 / 腾讯为主，可填百度翻译 AppID/密钥、DeepL Key 后备）、歌词缺失时自动跨插件搜索；设置页新增对应开关与说明，未改动原有音效系统。
 - 其余播放、歌词、主题、本地音乐、备份恢复等功能与上游保持一致。本分支的新增记录见 [changelog.md](./changelog.md) 与 [Releases](https://github.com/M9638318/Musicfree/releases)。
 
 ## 特性
@@ -109,7 +110,19 @@
 
 ## 下载
 
-本分支自行构建的 Android 安装包在 **[本项目 Releases](https://github.com/M9638318/Musicfree/releases)** 发布，目前最新为 `v1.0.5-txt-import`：
+本分支自行构建的安装包在 **[本项目 Releases](https://github.com/M9638318/Musicfree/releases)** 发布。
+
+### Windows 桌面版（x64）
+
+- 直接下载：[MusicFree-1.0.2-win32-x64-setup.exe](https://github.com/M9638318/Musicfree/releases/download/windows-v1.0.2/MusicFree-1.0.2-win32-x64-setup.exe)
+- 发布页：[windows-v1.0.2](https://github.com/M9638318/Musicfree/releases/tag/windows-v1.0.2)
+- SHA256：`ce6db0540b679433dd310f4202d8c4c95c39f9e8eb58a115088ab9e793bb8d8b`
+- 系统要求 Windows 10 / 11 x64。标准安装向导：默认安装到 `C:\Program Files\MusicFree`，创建开始菜单快捷方式，可在「应用和功能」中卸载；桌面快捷方式可选（默认不勾选）；注册音频文件「打开方式」、`.mfeffect` 音效包关联与 `musicfree://` 协议；卸载时保留 `%APPDATA%` 用户数据。
+- 说明：该安装包在 Linux 环境交叉构建，尚未在 Windows 实机安装验证；源码、功能说明与本地编译方法见 [`windows-desktop/README.md`](./windows-desktop/README.md)。
+
+### Android 版（arm64-v8a）
+
+目前最新为 `v1.0.5-txt-import`：
 
 - 直接下载：[MusicFree-v1.0.5-txt-import-arm64-v8a.apk](https://github.com/M9638318/Musicfree/releases/download/v1.0.5-txt-import/MusicFree-v1.0.5-txt-import-arm64-v8a.apk)
 - 校验文件：[SHA256SUMS.txt](https://github.com/M9638318/Musicfree/releases/download/v1.0.5-txt-import/SHA256SUMS.txt)
@@ -127,7 +140,7 @@
 
 ## 应用截图
 
-**以下截图来自上游仓库，仅为 UI 样例，使用的是虚构数据的演示插件，软件内部不提供任何音源；本分支界面与上游基本一致，另有 TXT 导入页面。**
+**以下截图来自上游仓库，仅为 UI 样例，使用的是虚构数据的演示插件，软件内部不提供任何音源；本分支 Android 界面与上游基本一致，另有 TXT 导入页面；Windows 桌面版界面沿用上游桌面版，并在侧边栏 / 本地歌单页新增 TXT 歌单导入入口。**
 
 <div align="center">
 <table>
@@ -179,6 +192,25 @@ npm run android    # 另开一个终端
 ### 构建发布 APK（GitHub Actions）
 
 在仓库 Actions 页面手动运行 **Build Android**，选择 `build_type = release`、`abi = arm64-v8a`（只有仓库拥有者可触发）。工作流会使用仓库自带的 `android/app/debug.keystore` 为 release 包签名，无需额外 Secrets；产物以 Artifact 形式上传，长期保留请发布到 Releases。
+
+### Windows 桌面版
+
+源码位于 `windows-desktop/`（基于上游 MusicFreeDesktop，Electron + React + TypeScript）。需要 Node.js 22、pnpm 9 与 Windows 10/11 x64：
+
+```powershell
+cd windows-desktop
+pnpm install --frozen-lockfile
+npx tsc --noEmit -p tsconfig.json
+pnpm test
+pnpm run lint
+$env:NODE_ENV = "production"; pnpm run package
+# 安装包（二选一）：
+makensis /INPUTCHARSET UTF8 release\build-windows.nsi          # 标准 NSIS 安装向导
+# 或安装 Inno Setup 7 后：
+& "C:\Program Files (x86)\Inno Setup 7\ISCC.exe" "/DMyAppVersion=1.0.2" "/DMyAppId=E7F1A6D2-5B3C-4F80-9A7E-2C6D4B8F1A90" .\release\build-windows.iss
+```
+
+也可以在本仓库 Actions 页面手动运行 **Build Windows Desktop**，或推送 `windows-v*` 标签触发自动构建并发布 Release；Linux 交叉构建方式（本次安装包即由此产出）见 [`windows-desktop/README.md`](./windows-desktop/README.md)。
 
 ## 支持这个项目
 
