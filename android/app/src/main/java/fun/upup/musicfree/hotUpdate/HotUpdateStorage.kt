@@ -69,8 +69,9 @@ object HotUpdateStorage {
         }
         return JSONObject().apply {
             put("hostVersion", HOST_VERSION)
-            put("activeVersion", version)
-            put("activeSha256", sha256)
+            // Android 的 JSONObject.put 遇到 null 会删掉键，必须用 JSONObject.NULL 才能输出显式 null
+            put("activeVersion", version ?: JSONObject.NULL)
+            put("activeSha256", sha256 ?: JSONObject.NULL)
             put("usingPatch", version != null && activeBundleFile(context) != null)
         }.toString()
     }

@@ -128,7 +128,13 @@ function parseStatus(raw: string): HotUpdateStatus {
     if (!isHotUpdateStatus(parsed)) {
         throw new HotUpdateError('format', 'invalid status payload');
     }
-    return parsed;
+    // 旧宿主可能省略值为 null 的键，这里统一补成显式 null
+    return {
+        hostVersion: parsed.hostVersion,
+        activeVersion: parsed.activeVersion ?? null,
+        activeSha256: parsed.activeSha256 ?? null,
+        usingPatch: parsed.usingPatch,
+    };
 }
 
 export class HotUpdate {

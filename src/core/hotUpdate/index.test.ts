@@ -190,6 +190,29 @@ describe('在线检查', () => {
     });
 });
 
+describe('原生状态读取', () => {
+    it('旧宿主省略 null 字段时按 null 归一化，不误报格式错误', async () => {
+        const deps = makeDeps({
+            native: {
+                ...makeDeps().native,
+                getStatus: async () =>
+                    JSON.stringify({
+                        hostVersion: 'host-1',
+                        usingPatch: false,
+                    }),
+            },
+        });
+        const status = await new HotUpdate(deps).refreshStatus();
+        expect(status).toEqual({
+            hostVersion: 'host-1',
+            activeVersion: null,
+            activeSha256: null,
+            usingPatch: false,
+        });
+        expect(getDefaultStore().get(hotUpdateStatusAtom)).toEqual(status);
+    });
+});
+
 describe('补丁安装与回滚', () => {
     it('在线下载后逐层校验并安装，成功更新状态且与清理临时文件', async () => {
         const deps = makeDeps();

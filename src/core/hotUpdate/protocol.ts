@@ -20,7 +20,10 @@ export interface PatchManifest {
     notes?: string;
 }
 
-/** 线上 hot-update.json：指向一个 .mfpatch 压缩包 */
+/**
+ * 线上 hot-update.json：指向一个 .mfpatch 压缩包
+ * 注意：这里的 `sha256` 是 `.mfpatch` 整包的 SHA256（与包内 manifest.json 的 bundle 哈希不同）
+ */
 export interface UpdateManifest extends PatchManifest {
     /** .mfpatch 的 HTTPS 下载地址 */
     url: string;
@@ -87,9 +90,10 @@ export function isHotUpdateStatus(value: unknown): value is HotUpdateStatus {
     return (
         isRecord(value) &&
         isNonEmptyString(value.hostVersion) &&
-        (value.activeVersion === null ||
+        // 兼容旧宿主：Android JSONObject 会省略值为 null 的键，缺失按 null 处理
+        (value.activeVersion == null ||
             isNonEmptyString(value.activeVersion)) &&
-        (value.activeSha256 === null ||
+        (value.activeSha256 == null ||
             (typeof value.activeSha256 === 'string' &&
                 HEX64.test(value.activeSha256))) &&
         typeof value.usingPatch === 'boolean'
