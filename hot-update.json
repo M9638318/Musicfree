@@ -1,11 +1,11 @@
 {
-  "version": "js-1.0.9.6",
+  "version": "js-1.0.9.7",
   "minHostVersion": "host-1",
-  "sha256": "0d74bcc3c3a4998762d0eeee1aab0758803298164133cdf4635b66313df09403",
-  "url": "https://raw.githubusercontent.com/M9638318/Musicfree/main/patches/MusicFree-js-1.0.9.6.mfpatch",
+  "sha256": "9c3750c48dd4994fdaa20f802b2f1b065e6c866328f5ab05e8ea6bdf781d844d",
+  "url": "https://raw.githubusercontent.com/M9638318/Musicfree/main/patches/MusicFree-js-1.0.9.7.mfpatch",
   "urls": [
-    "https://github.com/M9638318/Musicfree/releases/download/js-patch-1.0.9.6/MusicFree-js-1.0.9.6.mfpatch",
-    "https://cdn.jsdelivr.net/gh/M9638318/Musicfree@main/patches/MusicFree-js-1.0.9.6.mfpatch"
+    "https://github.com/M9638318/Musicfree/releases/download/js-patch-1.0.9.7/MusicFree-js-1.0.9.7.mfpatch",
+    "https://cdn.jsdelivr.net/gh/M9638318/Musicfree@main/patches/MusicFree-js-1.0.9.7.mfpatch"
   ],
-  "notes": "修复局域网同步从设备播放卡顿、隔一会儿暂停的问题：主设备广播与从设备纠偏改用原生实时播放位置，不再用滞后最多 500ms 的进度镜像；从设备加载/缓冲期间不打断播放，单次纠偏后冷却 2.5 秒，避免流媒体反复 seek 重新缓冲"
+  "notes": "局域网同步把主从延迟压到 50ms 以下：纠偏死区 300ms→40ms；300ms 以内的偏差不再 seek，改用 ±3% 以内变速平滑追平（保音高、不中断解码、不卡顿），降到 20ms 内自动恢复原速；超过 300ms 才 seek 一次。临时变速不改用户播放速率设置"
 }

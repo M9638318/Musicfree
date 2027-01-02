@@ -7,7 +7,9 @@
  * 两台设备的系统时钟未必一致（可能相差数秒），因此从设备会周期性向主设备发
  * NTP 式的四时间戳探测（ping/pong）估计「主时钟 - 本机时钟」偏移；所有目标位置推算
  * 都使用换算后的主设备时钟，绝不能用从设备本机时间直接减主设备的 wallClockMs。
- * 时钟对齐而非采样同源：实际误差受 Wi-Fi、蓝牙耳机与解码缓冲影响，通常 100～300ms。
+ * 时钟对齐而非采样同源：从设备起播后按实测漂移做两级纠偏——小偏差（< 300ms）用
+ * ±3% 以内的变速追平（不中断解码、不重新缓冲），大偏差才 seek；稳态目标误差 < 50ms。
+ * 蓝牙耳机等输出链路自身的延迟差异属于物理延迟，不在软件对齐范围内。
  */
 import { publishToUi } from '@/infra/uiMirror';
 import {
@@ -20,9 +22,10 @@ import { ClockSync } from './clockSync';
 import {
     BROADCAST_IDLE_MS,
     BROADCAST_PLAYING_MS,
-    DRIFT_THRESHOLD_MS,
     FRAME_STALE_RESET_MS,
+    PAUSED_DRIFT_THRESHOLD_MS,
     SEEK_COOLDOWN_MS,
+    SEEK_THRESHOLD_MS,
     START_LEAD_MS,
     VOLUME_EPSILON,
 } from './constants';
@@ -51,6 +54,7 @@ import {
     slaveCountAtom,
     statusAtom,
 } from './store';
+import { OutputRate, trimDeltaForDrift } from './trim';
 
 import type { LanSyncDeps, LanSyncPlayer } from './types';
 import type { IConfig } from '@/core/config';
@@ -115,6 +119,8 @@ class LanSync implements ILanSync {
     #applyChain: Promise<void> = Promise.resolve();
     /** 上一次纠偏 seek 的本机时刻；冷却期内不再 seek */
     #lastSeekAt: number | null = null;
+    /** 输出速率控制器：主设备速率 + 本机追平偏移 */
+    readonly #rate: OutputRate;
 
     /* ---- 从设备时钟校准 ---- */
     readonly #clock: ClockSync;
@@ -125,6 +131,7 @@ class LanSync implements ILanSync {
         this.#native = deps.native;
         this.#player = deps.player;
         this.#now = deps.now ?? Date.now;
+        this.#rate = new OutputRate(deps.player);
         this.#clock = new ClockSync(
             {
                 getDeviceId: () => this.#native.getDeviceId(),
@@ -178,6 +185,7 @@ class LanSync implements ILanSync {
         this.#stopBroadcast();
         this.#clock.reset();
         this.#native.stop();
+        this.#rate.restore().catch(() => {});
         publishToUi(roleAtom, 'off');
         publishToUi(statusAtom, 'off');
     }
@@ -194,6 +202,8 @@ class LanSync implements ILanSync {
         this.#lastFrameAt = null;
         this.#lastSeekAt = null;
         this.#clock.reset();
+        // 退出同步或换了角色：撤销上次同步留下的临时变速，用户偏好速率不随之改变
+        await this.#rate.restore();
         if (role === 'off') {
             this.#stopBroadcast();
             this.#native.stop();
@@ -419,15 +429,15 @@ class LanSync implements ILanSync {
             await this.#native.setVolume(volume);
             this.#lastVolume = volume;
         }
-        if (Math.abs(this.#player.getPlaybackRate() - frame.rate) > 0.01) {
-            await this.#player.setPlaybackRate(frame.rate).catch(() => {});
-        }
+        // 主设备速率（含首帧）变化时跟随它；旧的本机追平偏移作废，按新速率重算
+        await this.#rate.followMaster(frame.rate);
 
         if (!frame.song) {
             this.#lastSeekAt = null;
             if (current && this.#player.getPlaybackState() === 'playing') {
                 await this.#player.pause();
             }
+            await this.#rate.reset();
             return;
         }
         const item = frameMusicItem(frame);
@@ -453,6 +463,8 @@ class LanSync implements ILanSync {
             // 刚切歌/起播还没有可信的稳态误差，不把它当成 0ms 上报，等下一帧实测
             publishToUi(lastDriftMsAtom, null);
             this.#sendAck(frame, targetMs, 0, false);
+            // 新曲目从主设备速率起跑，不残留上一首的追平偏移
+            await this.#rate.reset();
             return;
         }
 
@@ -478,9 +490,20 @@ class LanSync implements ILanSync {
             const cooling =
                 this.#lastSeekAt !== null &&
                 this.#now() - this.#lastSeekAt < SEEK_COOLDOWN_MS;
-            if (playing && Math.abs(driftMs) > DRIFT_THRESHOLD_MS && !cooling) {
+            if (playing && Math.abs(driftMs) > SEEK_THRESHOLD_MS && !cooling) {
+                // 大偏差（如主设备拖进度条）一次 seek 到位；先把追平速率撤回主设备速率
+                await this.#rate.reset();
                 await this.#player.seekTo(targetMs / 1000);
                 this.#lastSeekAt = this.#now();
+            } else if (playing) {
+                // 中等偏差用 ±3% 以内的变速追平：不打断解码、不重新缓冲；
+                // 偏差逐帧缩小，速率随之减小，进入滞回死区后恢复原速
+                await this.#rate.setTrim(
+                    trimDeltaForDrift(driftMs, this.#rate.trimming),
+                );
+            } else {
+                // 加载 / 缓冲中不追平，速率回到主设备设定
+                await this.#rate.reset();
             }
             // 无论本次是否纠偏，都上报「纠偏前」实际量到的偏差；
             // 把 seek 目标值当实测值上报会永远显示 0ms，掩盖真实漂移。
@@ -492,11 +515,13 @@ class LanSync implements ILanSync {
             }
             if (
                 Math.abs(positionMs - frame.positionMs) >
-                    DRIFT_THRESHOLD_MS * 2 &&
+                    PAUSED_DRIFT_THRESHOLD_MS &&
                 frame.state !== 'stopped'
             ) {
                 await this.#player.seekTo(frame.positionMs / 1000);
             }
+            // 暂停时不追平，清除任何残余的变速
+            await this.#rate.reset();
         }
     }
 

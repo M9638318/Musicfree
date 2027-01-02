@@ -23,6 +23,11 @@ export interface LanSyncPlayer {
     pause(): Promise<void>;
     seekTo(seconds: number): Promise<void>;
     setPlaybackRate(rate: number): Promise<void>;
+    /**
+     * 仅调整解码输出速率（局域网同步追平用），不改用户偏好、不写会话、不推 UI；
+     * 传 null 恢复为用户偏好速率。缺省时退回 setPlaybackRate。
+     */
+    setSyncRate?: (rate: number | null) => Promise<void>;
 }
 
 export interface LanSyncDeps {

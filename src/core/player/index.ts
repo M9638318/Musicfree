@@ -468,6 +468,16 @@ export class Player implements IPlayer {
         await this.#slots.setRate(rate);
     }
 
+    /**
+     * 局域网同步用的临时变速：只改解码输出速率，不改用户偏好、不写会话、不推 UI。
+     * 同步追平期间会反复调用，不能把 1.03x 这种临时值持久化成用户的播放设置。
+     * 传 null 恢复为用户偏好速率。
+     */
+    async setSyncRate(rate: number | null): Promise<void> {
+        await this.setup();
+        await this.#slots.setRate(rate === null ? this.#playbackRate : rate);
+    }
+
     // —— 查询 ——
 
     isCurrent(ref: MediaRef): boolean {

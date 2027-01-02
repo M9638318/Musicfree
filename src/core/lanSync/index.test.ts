@@ -16,6 +16,7 @@ import {
     toSyncItem,
     toSyncSong,
 } from './protocol';
+import { effectiveRate, trimDeltaForDrift } from './trim';
 
 import {
     provideLanSync,
@@ -75,6 +76,8 @@ function makeHarness(role: LanSyncRole = 'master') {
     /** 原生实时位置；与 500ms 镜像 position 分开，模拟镜像滞后 */
     let livePosition: number | null = null;
     let rate = 1;
+    /** setSyncRate 最近一次下发的临时速率；null 表示已恢复用户偏好 */
+    let syncRate: number | null = null;
     let volume = 0.6;
     const sent: string[] = [];
     const peerCommands: Array<{ peerId: string; json: string }> = [];
@@ -180,6 +183,9 @@ function makeHarness(role: LanSyncRole = 'master') {
         setPlaybackRate: jest.fn(async (r: number) => {
             rate = r;
         }),
+        setSyncRate: jest.fn(async (r: number | null) => {
+            syncRate = r;
+        }),
     };
     const api = provideLanSync({
         config: config as never,
@@ -217,6 +223,7 @@ function makeHarness(role: LanSyncRole = 'master') {
             livePosition = v;
         },
         getVolume: () => volume,
+        getSyncRate: () => syncRate,
         emitCommand: (json: string, from = 'remote-master') =>
             listeners.command?.({ json, from }),
     };
@@ -633,6 +640,144 @@ describe('lanSync 协调器', () => {
         await h.api.setRole('master');
         const frame = JSON.parse(h.sent[h.sent.length - 1]!) as StateFrame;
         expect(frame.positionMs).toBe(20_000);
+        h.api.dispose();
+    });
+
+    it('变速追平：偏差按比例换算速率偏移，带迟滞避免在死区边界反复开关', () => {
+        // 死区内不动
+        expect(trimDeltaForDrift(30, false)).toBe(0);
+        expect(trimDeltaForDrift(-30, false)).toBe(0);
+        // 期望 3 秒追平：偏移 = 偏差 / 3000，最大 3%
+        expect(trimDeltaForDrift(60, false)).toBeCloseTo(0.02, 5);
+        expect(trimDeltaForDrift(150, false)).toBeCloseTo(0.03, 5);
+        expect(trimDeltaForDrift(600, false)).toBeCloseTo(0.03, 5);
+        expect(trimDeltaForDrift(-150, false)).toBeCloseTo(-0.03, 5);
+        // 迟滞：已在追平时要降到 20ms 以内才停，30ms（滞回区）仍继续
+        expect(trimDeltaForDrift(30, true)).toBeCloseTo(0.01, 5);
+        expect(trimDeltaForDrift(20, true)).toBe(0);
+        // 有效速率保留 3 位小数并限幅
+        expect(effectiveRate(1, 0.03)).toBe(1.03);
+        expect(effectiveRate(1.2, -0.03)).toBe(1.17);
+        expect(effectiveRate(2, 0.03)).toBe(2);
+        expect(effectiveRate(0.5, -0.03)).toBe(0.5);
+    });
+
+    it('中等偏差不 seek，改用 ±3% 变速逐帧收敛到 20ms 内后恢复原速，且不改用户偏好速率', async () => {
+        const h = makeHarness('slave');
+        h.api.setup();
+        await Promise.resolve();
+        const baseWall = 1_700_000_000_000;
+        let clock = baseWall + 500; // 主设备位置 30.5s
+        let pos = 30.35; // 落后 150ms
+        let applied = 1;
+        (h.player.setSyncRate as jest.Mock).mockImplementation(
+            async (r: number | null) => {
+                applied = r ?? 1;
+            },
+        );
+        h.setClock(clock);
+        h.setPosition(pos);
+        h.emitCommand(JSON.stringify(baseFrame({ seq: 1 })));
+        await new Promise(resolve => setTimeout(resolve, 60));
+        expect(h.player.seekTo).not.toHaveBeenCalled();
+        expect(h.player.setSyncRate).toHaveBeenCalledWith(1.03);
+        expect(h.player.getPlaybackRate()).toBe(1);
+        expect(useLanSyncLastDriftMs()).toBe(150);
+
+        for (let i = 2; i <= 14; i += 1) {
+            clock += 500;
+            pos += 0.5 * applied;
+            h.setClock(clock);
+            h.setPosition(pos);
+            h.emitCommand(JSON.stringify(baseFrame({ seq: i })));
+            await new Promise(resolve => setTimeout(resolve, 60));
+        }
+        expect(h.player.seekTo).not.toHaveBeenCalled();
+        // 进入死区并恢复原速
+        expect(Math.abs(useLanSyncLastDriftMs() ?? 999)).toBeLessThanOrEqual(
+            25,
+        );
+        expect(applied).toBe(1);
+        // setPlaybackRate 从未被同步调用（用户偏好不被 1.03 污染）
+        expect(h.player.setPlaybackRate).not.toHaveBeenCalled();
+        h.api.dispose();
+    });
+
+    it('从设备超前时反向减速追平', async () => {
+        const h = makeHarness('slave');
+        h.api.setup();
+        await Promise.resolve();
+        h.setPosition(30.65);
+        h.setClock(1_700_000_000_500);
+        h.emitCommand(JSON.stringify(baseFrame()));
+        await new Promise(resolve => setTimeout(resolve, 60));
+        expect(h.player.seekTo).not.toHaveBeenCalled();
+        expect(h.getSyncRate()).toBe(0.97);
+        expect(useLanSyncLastDriftMs()).toBe(-150);
+        h.api.dispose();
+    });
+
+    it('冷却期内大偏差用变速追平，主设备自身变速时叠加而不是覆盖', async () => {
+        const h = makeHarness('slave');
+        h.api.setup();
+        await Promise.resolve();
+        h.setClock(1_700_000_000_600);
+        h.setPosition(30.2);
+        h.emitCommand(JSON.stringify(baseFrame()));
+        await new Promise(resolve => setTimeout(resolve, 60));
+        expect(h.player.seekTo).toHaveBeenCalledWith(30.6);
+        (h.player.seekTo as jest.Mock).mockClear();
+
+        // 冷却期内再次落后 600ms：不再 seek，改用 +3% 追平
+        h.setPosition(30.0);
+        h.emitCommand(JSON.stringify(baseFrame({ seq: 2 })));
+        await new Promise(resolve => setTimeout(resolve, 60));
+        expect(h.player.seekTo).not.toHaveBeenCalled();
+        expect(h.getSyncRate()).toBe(1.03);
+
+        // 主设备切到 1.2x：从设备跟随 1.2x 并叠加追平偏移
+        h.emitCommand(JSON.stringify(baseFrame({ seq: 3, rate: 1.2 })));
+        await new Promise(resolve => setTimeout(resolve, 60));
+        expect(h.getSyncRate()).toBe(1.23);
+
+        // 主设备切回 1.0x 且偏差仍在死区内：速率回到 1.0x
+        h.setPosition(30.58);
+        h.emitCommand(JSON.stringify(baseFrame({ seq: 4, rate: 1 })));
+        await new Promise(resolve => setTimeout(resolve, 60));
+        expect(h.getSyncRate()).toBe(1);
+        h.api.dispose();
+    });
+
+    it('暂停时清除追平变速，退出同步时恢复用户偏好速率', async () => {
+        const h = makeHarness('slave');
+        h.api.setup();
+        await Promise.resolve();
+        h.setPosition(30.35);
+        h.setClock(1_700_000_000_500);
+        h.emitCommand(JSON.stringify(baseFrame()));
+        await new Promise(resolve => setTimeout(resolve, 60));
+        expect(h.getSyncRate()).toBe(1.03);
+
+        h.emitCommand(JSON.stringify(baseFrame({ seq: 2, state: 'paused' })));
+        await new Promise(resolve => setTimeout(resolve, 60));
+        expect(h.player.pause).toHaveBeenCalled();
+        expect(h.getSyncRate()).toBe(1);
+        expect(h.player.getPlaybackRate()).toBe(1);
+
+        // 再次进入追平后关闭同步，应恢复到用户偏好（传 null）
+        h.setPlaybackState('playing');
+        h.setPosition(30.35);
+        h.setClock(1_700_000_001_500);
+        h.emitCommand(
+            JSON.stringify(
+                baseFrame({ seq: 3, wallClockMs: 1_700_000_001_000 }),
+            ),
+        );
+        await new Promise(resolve => setTimeout(resolve, 60));
+        expect(h.getSyncRate()).toBe(1.03);
+        await h.api.setRole('off');
+        expect(h.player.setSyncRate).toHaveBeenLastCalledWith(null);
+        expect(h.player.getPlaybackRate()).toBe(1);
         h.api.dispose();
     });
 });
