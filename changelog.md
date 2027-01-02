@@ -30,6 +30,7 @@
 
 ### 修复
 
+- 修复增量更新在无补丁状态下读取宿主状态时误报「补丁文件格式不正确」的问题（原生状态 JSON 缺少 null 字段导致）
 - 修复搜索歌词时点回当前歌自身的歌词会提示「不能将歌曲关联到自身」的问题：现在等同「恢复默认歌词」，清掉手动关联或编辑回到本歌自带歌词
 - 增量更新（免重装 APK）：设置页新增「增量更新」，支持在线检查下载 `.mfpatch` 与本地导入，校验 SHA256 与宿主版本后重启生效，并可一键回退内置版本
 - 局域网同步播放增加「设置 → 播放 → 局域网同步播放」固定入口，并在播放页菜单中前移，避免藏在长菜单底部找不到
@@ -80,6 +81,7 @@
 - Selecting the target song’s own entry in lyric search now restores default lyrics instead of showing "Can't link a song to itself", clearing a manual lyric link or edit
 - Incremental updates (no APK reinstall): a new **Settings → Incremental update** screen supports online and local `.mfpatch` installation with SHA256 / host-version checks, restart-to-apply, and one-tap rollback to the built-in bundle
 - Added a dedicated **Settings → Playback → LAN sync playback** entry and moved the Now Playing menu item up, so the feature is no longer buried at the bottom of a long menu
+- Fixed incremental update falsely reporting an invalid patch file when reading host status with no active patch (missing null fields in the native status JSON)
 - Batch downloads at a higher quality could replace an existing song with a lower-quality file
 - Playback could resume with the wrong EQ or effects after changes made while paused
 - Effect sliders could jump back to an old value when released after a long press
