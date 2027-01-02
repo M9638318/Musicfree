@@ -22,6 +22,7 @@ import {
     isHotUpdateStatus,
     isPatchManifest,
     isUpdateManifest,
+    manifestDownloadUrls,
     MAX_BUNDLE_BYTES,
     MAX_PATCH_BYTES,
     PATCH_BUNDLE_ENTRY,
@@ -37,9 +38,18 @@ import type { NativeHotUpdateBridge } from '@/native/hotUpdate';
 
 export * from './protocol';
 
-/** 增量清单地址：仓库根目录，随 main 更新即可，不必等新 APK */
+/**
+ * 增量清单地址：仓库根目录，随 main 更新即可，不必等新 APK。
+ * raw 与 jsDelivr 互为镜像，国内网络某一条不通时仍能检查更新。
+ * HOT_UPDATE_MANIFEST_URL 保留为首选地址，兼容旧引用。
+ */
 export const HOT_UPDATE_MANIFEST_URL =
     'https://raw.githubusercontent.com/M9638318/Musicfree/main/hot-update.json';
+
+export const HOT_UPDATE_MANIFEST_URLS = [
+    HOT_UPDATE_MANIFEST_URL,
+    'https://cdn.jsdelivr.net/gh/M9638318/Musicfree@main/hot-update.json',
+];
 
 export type HotUpdateErrorCode =
     | 'unsupported'
@@ -84,7 +94,7 @@ export interface HotUpdateDeps {
 
 async function defaultFetchJson(url: string): Promise<unknown> {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 10000);
+    const timer = setTimeout(() => controller.abort(), 15000);
     try {
         const res = await fetch(url, { signal: controller.signal });
         if (!res.ok) {
@@ -97,7 +107,13 @@ async function defaultFetchJson(url: string): Promise<unknown> {
 }
 
 async function defaultDownload(from: string, to: string): Promise<number> {
-    const { promise } = downloadFile({ fromUrl: from, toFile: to });
+    // 默认 5s 连接 / 15s 读超时对跨境链路过于苛刻，适当放宽以免正常下载被判成网络错误
+    const { promise } = downloadFile({
+        fromUrl: from,
+        toFile: to,
+        connectionTimeout: 20000,
+        readTimeout: 60000,
+    });
     const result = await promise;
     if (result.bytesWritten > MAX_PATCH_BYTES) {
         throw new HotUpdateError('format', 'patch too large');
@@ -168,11 +184,22 @@ export class HotUpdate {
         if (!this.available) {
             throw new HotUpdateError('unsupported');
         }
-        let raw: unknown;
-        try {
-            raw = await this.#deps.fetchJson(HOT_UPDATE_MANIFEST_URL);
-        } catch (e) {
-            throw this.wrap(e, 'network');
+        let raw: unknown = null;
+        let lastError: unknown = null;
+        for (const url of HOT_UPDATE_MANIFEST_URLS) {
+            try {
+                // 带时间戳绕过 CDN 缓存，清单更新后能立刻看到
+                raw = await this.#deps.fetchJson(
+                    `${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`,
+                );
+                lastError = null;
+                break;
+            } catch (e) {
+                lastError = e;
+            }
+        }
+        if (lastError) {
+            throw this.wrap(lastError, 'network');
         }
         if (!isUpdateManifest(raw)) {
             throw new HotUpdateError('format');
@@ -189,25 +216,53 @@ export class HotUpdate {
         return raw;
     }
 
-    /** 下载线上补丁并安装；成功返回最新状态 */
+    /**
+     * 下载线上补丁并安装；成功返回最新状态。
+     * 按清单给出的主地址与备用镜像依次尝试：下载失败或整包 SHA256 不符时换下一条线路，
+     * 全部线路都失败才按网络错误上报；下载成功后的校验 / 安装错误原样抛出，不再误报成网络错误。
+     */
     async downloadAndApply(manifest: UpdateManifest): Promise<HotUpdateStatus> {
         const status = await this.refreshStatus();
         if (!isHostCompatible(manifest.minHostVersion, status.hostVersion)) {
             throw new HotUpdateError('incompatible');
         }
-        const zipPath = `${
-            this.#deps.cachesDir
-        }/hotupdate-${Date.now()}.mfpatch`;
-        try {
-            const code = await this.#deps.download(manifest.url, zipPath);
-            if (code !== 200) {
-                throw new HotUpdateError('network', `HTTP ${code}`);
+        const urls = manifestDownloadUrls(manifest);
+        let lastError: unknown = null;
+        for (const [i, url] of urls.entries()) {
+            const zipPath = `${
+                this.#deps.cachesDir
+            }/hotupdate-${Date.now()}-${i}.mfpatch`;
+            let code: number;
+            try {
+                code = await this.#deps.download(url, zipPath);
+            } catch (e) {
+                lastError = e;
+                await this.cleanup(zipPath);
+                continue;
             }
-            return await this.applyPatchFile(zipPath, manifest.sha256);
-        } catch (e) {
-            await this.cleanup(zipPath);
-            throw this.wrap(e, 'network');
+            if (code < 200 || code >= 300) {
+                lastError = new HotUpdateError('network', `HTTP ${code}`);
+                await this.cleanup(zipPath);
+                continue;
+            }
+            let actual: string | null = null;
+            try {
+                actual = await this.#deps.hash(zipPath, 'sha256');
+            } catch {
+                actual = null;
+            }
+            if (
+                !actual ||
+                actual.toLowerCase() !== manifest.sha256.toLowerCase()
+            ) {
+                // 拿到的是错误页或镜像内容不一致，换下一条线路再试
+                lastError = new HotUpdateError('sha256');
+                await this.cleanup(zipPath);
+                continue;
+            }
+            return await this.applyPatchFile(zipPath);
         }
+        throw this.wrap(lastError, 'network');
     }
 
     /** 从系统文件选择器导入本地 .mfpatch 补丁包 */
@@ -236,7 +291,12 @@ export class HotUpdate {
         return this.runBusy(async () => {
             const status = await this.refreshStatus();
             if (expectedZipSha256) {
-                const actual = await this.#deps.hash(zipPath, 'sha256');
+                let actual: string | null = null;
+                try {
+                    actual = await this.#deps.hash(zipPath, 'sha256');
+                } catch {
+                    actual = null;
+                }
                 if (
                     !actual ||
                     actual.toLowerCase() !== expectedZipSha256.toLowerCase()

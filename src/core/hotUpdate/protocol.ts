@@ -25,8 +25,13 @@ export interface PatchManifest {
  * 注意：这里的 `sha256` 是 `.mfpatch` 整包的 SHA256（与包内 manifest.json 的 bundle 哈希不同）
  */
 export interface UpdateManifest extends PatchManifest {
-    /** .mfpatch 的 HTTPS 下载地址 */
+    /** .mfpatch 的首选 HTTPS 下载地址 */
     url: string;
+    /**
+     * 备用下载地址（镜像）。主地址失败时依次尝试，内容必须与 sha256 一致。
+     * 旧版客户端会忽略该字段，只使用 url。
+     */
+    urls?: string[];
 }
 
 /** 原生模块返回的当前补丁状态 */
@@ -77,13 +82,44 @@ export function isPatchManifest(value: unknown): value is PatchManifest {
     );
 }
 
-export function isUpdateManifest(value: unknown): value is UpdateManifest {
+function isHttpsUrl(value: unknown): value is string {
     return (
-        isRecord(value) &&
-        isPatchManifest(value) &&
-        typeof value.url === 'string' &&
-        value.url.startsWith('https://')
+        typeof value === 'string' &&
+        value.startsWith('https://') &&
+        value.length <= 2048
     );
+}
+
+export function isUpdateManifest(value: unknown): value is UpdateManifest {
+    if (!isRecord(value) || !isPatchManifest(value)) {
+        return false;
+    }
+    if (!isHttpsUrl(value.url)) {
+        return false;
+    }
+    if (value.urls === undefined) {
+        return true;
+    }
+    return (
+        Array.isArray(value.urls) &&
+        value.urls.length <= 4 &&
+        value.urls.every(isHttpsUrl)
+    );
+}
+
+/** 汇总清单里的全部下载地址：主地址优先，备用镜像去重后依次追加 */
+export function manifestDownloadUrls(manifest: UpdateManifest): string[] {
+    const out: string[] = [];
+    const push = (url: string | undefined) => {
+        if (url && !out.includes(url)) {
+            out.push(url);
+        }
+    };
+    push(manifest.url);
+    if (manifest.urls) {
+        manifest.urls.forEach(push);
+    }
+    return out;
 }
 
 export function isHotUpdateStatus(value: unknown): value is HotUpdateStatus {

@@ -19,6 +19,7 @@ jest.mock('@/native/hotUpdate', () => ({
 }));
 
 import {
+    HOT_UPDATE_MANIFEST_URLS,
     HotUpdate,
     HotUpdateError,
     hotUpdateAvailableAtom,
@@ -26,6 +27,7 @@ import {
     isHostCompatible,
     isPatchManifest,
     isUpdateManifest,
+    manifestDownloadUrls,
     parseHostOrder,
     stripFileUri,
 } from '.';
@@ -124,6 +126,37 @@ describe('协议校验', () => {
         ).toBe(false);
     });
 
+    it('备用镜像地址只接受 HTTPS，并按主地址优先去重汇总', () => {
+        const mirror = 'https://mirror.example.com/patch.mfpatch';
+        const manifest = {
+            ...ONLINE_MANIFEST,
+            urls: [mirror, ONLINE_MANIFEST.url],
+        };
+        expect(isUpdateManifest(manifest)).toBe(true);
+        expect(
+            isUpdateManifest({ ...ONLINE_MANIFEST, urls: ['http://mirror/x'] }),
+        ).toBe(false);
+        expect(
+            isUpdateManifest({ ...ONLINE_MANIFEST, urls: ['https://a', 'b'] }),
+        ).toBe(false);
+        expect(
+            isUpdateManifest({
+                ...ONLINE_MANIFEST,
+                urls: Array.from(
+                    { length: 5 },
+                    (_, i) => `https://m${i}.example.com/p.mfpatch`,
+                ),
+            }),
+        ).toBe(false);
+        expect(manifestDownloadUrls(manifest)).toEqual([
+            ONLINE_MANIFEST.url,
+            mirror,
+        ]);
+        expect(manifestDownloadUrls(ONLINE_MANIFEST)).toEqual([
+            ONLINE_MANIFEST.url,
+        ]);
+    });
+
     it('剥离 file:// URI', () => {
         expect(stripFileUri('file:///cache/a%20b.mfpatch')).toBe(
             '/cache/a b.mfpatch',
@@ -188,6 +221,26 @@ describe('在线检查', () => {
             code: 'format',
         });
     });
+
+    it('清单首选地址失败时自动改用镜像地址', async () => {
+        const seen: string[] = [];
+        const hu = new HotUpdate(
+            makeDeps({
+                fetchJson: async url => {
+                    seen.push(url);
+                    if (seen.length === 1) {
+                        throw new Error('offline');
+                    }
+                    return ONLINE_MANIFEST;
+                },
+            }),
+        );
+        const found = await hu.checkOnline();
+        expect(found?.version).toBe('js-1.0.8.1');
+        expect(seen).toHaveLength(2);
+        expect(seen[0]).toContain(HOT_UPDATE_MANIFEST_URLS[0]);
+        expect(seen[1]).toContain(HOT_UPDATE_MANIFEST_URLS[1]);
+    });
 });
 
 describe('原生状态读取', () => {
@@ -242,6 +295,97 @@ describe('补丁安装与回滚', () => {
             new HotUpdate(deps).applyPatchFile('/cache/x.mfpatch', ZIP_SHA),
         ).rejects.toMatchObject({ code: 'sha256' });
         expect(deps.native.install).not.toHaveBeenCalled();
+    });
+
+    it('主下载地址失败时自动回退备用地址并安装成功', async () => {
+        const mirror = 'https://mirror.example.com/patch.mfpatch';
+        const manifest = { ...ONLINE_MANIFEST, urls: [mirror] };
+        const calls: string[] = [];
+        const deps = makeDeps({
+            download: jest.fn(async (from: string) => {
+                calls.push(from);
+                if (from === ONLINE_MANIFEST.url) {
+                    throw new Error('timeout');
+                }
+                return 200;
+            }),
+        });
+        const status = await new HotUpdate(deps).downloadAndApply(manifest);
+        expect(status.activeVersion).toBe('js-1.0.8.1');
+        expect(calls).toEqual([ONLINE_MANIFEST.url, mirror]);
+        expect(deps.native.install).toHaveBeenCalledTimes(1);
+    });
+
+    it('主地址返回非 2xx 或内容 SHA256 不符时改用备用地址', async () => {
+        const mirror = 'https://mirror.example.com/patch.mfpatch';
+        const manifest = { ...ONLINE_MANIFEST, urls: [mirror] };
+        const calls: string[] = [];
+        const deps = makeDeps({
+            download: jest.fn(async (from: string) => {
+                calls.push(from);
+                if (from === ONLINE_MANIFEST.url) {
+                    return Promise.resolve(302);
+                }
+                return Promise.resolve(200);
+            }),
+        });
+        await expect(
+            new HotUpdate(deps).downloadAndApply(manifest),
+        ).resolves.toMatchObject({ activeVersion: 'js-1.0.8.1' });
+        expect(calls).toEqual([ONLINE_MANIFEST.url, mirror]);
+
+        // 主地址 200 但 hash 不符（例如错误页），换镜像
+        const calls2: string[] = [];
+        let first = true;
+        const deps2 = makeDeps({
+            download: jest.fn(async (from: string) => {
+                calls2.push(from);
+                return 200;
+            }),
+            hash: jest.fn(async () => {
+                if (first) {
+                    first = false;
+                    return 'c'.repeat(64);
+                }
+                return ZIP_SHA;
+            }),
+        });
+        await expect(
+            new HotUpdate(deps2).downloadAndApply(manifest),
+        ).resolves.toMatchObject({ activeVersion: 'js-1.0.8.1' });
+        expect(calls2).toEqual([ONLINE_MANIFEST.url, mirror]);
+    });
+
+    it('所有线路都下载失败报 network；全部校验不过报 sha256；安装失败不误报 network', async () => {
+        const manifest = {
+            ...ONLINE_MANIFEST,
+            urls: ['https://mirror.example.com/patch.mfpatch'],
+        };
+        const offline = new HotUpdate(
+            makeDeps({
+                download: jest.fn(async () => {
+                    throw new Error('timeout');
+                }),
+            }),
+        );
+        await expect(offline.downloadAndApply(manifest)).rejects.toMatchObject({
+            code: 'network',
+        });
+
+        const badHash = new HotUpdate(
+            makeDeps({ hash: jest.fn(async () => 'c'.repeat(64)) }),
+        );
+        await expect(badHash.downloadAndApply(manifest)).rejects.toMatchObject({
+            code: 'sha256',
+        });
+
+        const installDeps = makeDeps();
+        installDeps.native.install = jest.fn(async () => {
+            throw new Error('disk full');
+        });
+        await expect(
+            new HotUpdate(installDeps).downloadAndApply(manifest),
+        ).rejects.toMatchObject({ code: 'install' });
     });
 
     it('包内 manifest 与宿主不兼容时拒绝安装', async () => {

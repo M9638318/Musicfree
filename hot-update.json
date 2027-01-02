@@ -1,7 +1,11 @@
 {
-  "version": "js-1.0.9.2",
+  "version": "js-1.0.9.3",
   "minHostVersion": "host-1",
-  "sha256": "0b302cffcfc88b9c65cba681038c15918be252fbc14adcf34e2dec3c2ae9889b",
-  "url": "https://github.com/M9638318/Musicfree/releases/download/js-patch-1.0.9.2/MusicFree-js-1.0.9.2.mfpatch",
-  "notes": "修复局域网同步主从时间差与播放内容不一致；播放页底部可直接选主/从设备；增量更新移入备份与恢复页"
+  "sha256": "f59ea5420bd208ad340391237c2e87467436150b17d540632972705112d23024",
+  "url": "https://raw.githubusercontent.com/M9638318/Musicfree/main/patches/MusicFree-js-1.0.9.3.mfpatch",
+  "urls": [
+    "https://github.com/M9638318/Musicfree/releases/download/js-patch-1.0.9.3/MusicFree-js-1.0.9.3.mfpatch",
+    "https://cdn.jsdelivr.net/gh/M9638318/Musicfree@main/patches/MusicFree-js-1.0.9.3.mfpatch"
+  ],
+  "notes": "修复在线下载补丁报网络错误：补丁改走多线路（raw / GitHub Release / jsDelivr）自动回退，放宽下载超时并修正错误分类；检查更新同样支持镜像回退"
 }
