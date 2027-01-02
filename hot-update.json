@@ -1,11 +1,11 @@
 {
-  "version": "js-1.0.9.5",
+  "version": "js-1.0.9.6",
   "minHostVersion": "host-1",
-  "sha256": "3ec2a3400cb15747e94a871a9240ff0917ce7bd7fda0845460401d45eaf952e8",
-  "url": "https://raw.githubusercontent.com/M9638318/Musicfree/main/patches/MusicFree-js-1.0.9.5.mfpatch",
+  "sha256": "0d74bcc3c3a4998762d0eeee1aab0758803298164133cdf4635b66313df09403",
+  "url": "https://raw.githubusercontent.com/M9638318/Musicfree/main/patches/MusicFree-js-1.0.9.6.mfpatch",
   "urls": [
-    "https://github.com/M9638318/Musicfree/releases/download/js-patch-1.0.9.5/MusicFree-js-1.0.9.5.mfpatch",
-    "https://cdn.jsdelivr.net/gh/M9638318/Musicfree@main/patches/MusicFree-js-1.0.9.5.mfpatch"
+    "https://github.com/M9638318/Musicfree/releases/download/js-patch-1.0.9.6/MusicFree-js-1.0.9.6.mfpatch",
+    "https://cdn.jsdelivr.net/gh/M9638318/Musicfree@main/patches/MusicFree-js-1.0.9.6.mfpatch"
   ],
-  "notes": "检查更新改为并发请求多条镜像（GitHub raw / jsDelivr 多节点 / gh-proxy 反代）并取版本最高的有效清单；下载补丁优先走检查成功的线路并自动回退，解决国内网络下检查更新或在线更新报网络错误的问题"
+  "notes": "修复局域网同步从设备播放卡顿、隔一会儿暂停的问题：主设备广播与从设备纠偏改用原生实时播放位置，不再用滞后最多 500ms 的进度镜像；从设备加载/缓冲期间不打断播放，单次纠偏后冷却 2.5 秒，避免流媒体反复 seek 重新缓冲"
 }

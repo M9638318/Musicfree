@@ -72,6 +72,8 @@ function makeHarness(role: LanSyncRole = 'master') {
     let current: MusicItem | null = SONG;
     let playbackState = 'playing';
     let position = 12.5;
+    /** 原生实时位置；与 500ms 镜像 position 分开，模拟镜像滞后 */
+    let livePosition: number | null = null;
     let rate = 1;
     let volume = 0.6;
     const sent: string[] = [];
@@ -154,6 +156,11 @@ function makeHarness(role: LanSyncRole = 'master') {
         getCurrentMusic: () => current,
         getPlaybackState: () => playbackState,
         getProgress: () => ({ position, duration: 240, buffered: 30 }),
+        getProgressNow: jest.fn(async () => ({
+            position: livePosition ?? position,
+            duration: 240,
+            buffered: 30,
+        })),
         getPlaybackRate: () => rate,
         play: jest.fn(async (item?: MusicItem) => {
             if (item) {
@@ -166,6 +173,9 @@ function makeHarness(role: LanSyncRole = 'master') {
         }),
         seekTo: jest.fn(async (sec: number) => {
             position = sec;
+            if (livePosition !== null) {
+                livePosition = sec;
+            }
         }),
         setPlaybackRate: jest.fn(async (r: number) => {
             rate = r;
@@ -199,6 +209,12 @@ function makeHarness(role: LanSyncRole = 'master') {
         },
         setPosition: (v: number) => {
             position = v;
+            if (livePosition !== null) {
+                livePosition = v;
+            }
+        },
+        setLivePosition: (v: number | null) => {
+            livePosition = v;
         },
         getVolume: () => volume,
         emitCommand: (json: string, from = 'remote-master') =>
@@ -540,6 +556,83 @@ describe('lanSync 协调器', () => {
         await new Promise(resolve => setTimeout(resolve, 60));
         expect(h.player.seekTo).toHaveBeenCalledWith(30.6);
         expect(useLanSyncClockOffsetMs()).toBe(1_500);
+        h.api.dispose();
+    });
+
+    it('进度镜像滞后时按原生实时位置判断，不误触发 seek', async () => {
+        const h = makeHarness('slave');
+        h.api.setup();
+        await Promise.resolve();
+        // 镜像还停在 12.5s，实时位置已到 30.05s，目标 30.2s → 实际只差 150ms
+        h.setPosition(12.5);
+        h.setLivePosition(30.05);
+        h.setClock(1_700_000_000_200);
+        h.emitCommand(JSON.stringify(baseFrame()));
+        await new Promise(resolve => setTimeout(resolve, 60));
+        expect(h.player.seekTo).not.toHaveBeenCalled();
+        expect(useLanSyncLastDriftMs()).toBe(150);
+        const ack = h.peerCommands
+            .map(c => JSON.parse(c.json) as Record<string, unknown>)
+            .find(c => c.t === 'ack');
+        expect(ack).toMatchObject({ measured: true, driftMs: 150 });
+        h.api.dispose();
+    });
+
+    it('纠偏后冷却期内不重复 seek，冷却结束才允许再次纠偏', async () => {
+        const h = makeHarness('slave');
+        h.api.setup();
+        await Promise.resolve();
+        h.setClock(1_700_000_000_600);
+        h.emitCommand(JSON.stringify(baseFrame()));
+        await new Promise(resolve => setTimeout(resolve, 60));
+        expect(h.player.seekTo).toHaveBeenCalledTimes(1);
+        (h.player.seekTo as jest.Mock).mockClear();
+
+        // 冷却期内即使偏差 600ms 也不再 seek（例如流媒体还在重新缓冲）
+        h.setPosition(30.0);
+        h.emitCommand(JSON.stringify(baseFrame({ seq: 2 })));
+        await new Promise(resolve => setTimeout(resolve, 60));
+        expect(h.player.seekTo).not.toHaveBeenCalled();
+
+        // 超过冷却时间后恢复纠偏
+        h.setClock(1_700_000_003_600);
+        h.setPosition(33.0);
+        h.emitCommand(JSON.stringify(baseFrame({ seq: 3 })));
+        await new Promise(resolve => setTimeout(resolve, 60));
+        expect(h.player.seekTo).toHaveBeenCalledWith(33.6);
+        h.api.dispose();
+    });
+
+    it('从设备处于缓冲/加载中不 seek、不重复 play，也不上报虚假的稳态偏差', async () => {
+        const h = makeHarness('slave');
+        h.api.setup();
+        await Promise.resolve();
+        h.setPlaybackState('buffering');
+        h.setPosition(20);
+        h.setClock(1_700_000_000_600);
+        h.emitCommand(JSON.stringify(baseFrame()));
+        await new Promise(resolve => setTimeout(resolve, 60));
+        expect(h.player.seekTo).not.toHaveBeenCalled();
+        expect(h.player.play).not.toHaveBeenCalled();
+        const ack = h.peerCommands
+            .map(c => JSON.parse(c.json) as Record<string, unknown>)
+            .find(c => c.t === 'ack');
+        expect(ack).toMatchObject({ measured: false });
+        expect(useLanSyncLastDriftMs()).toBeNull();
+        h.api.dispose();
+    });
+
+    it('主设备广播使用原生实时进度，不把 500ms 镜像滞后写进时间戳', async () => {
+        const h = makeHarness('master');
+        h.api.setup();
+        await Promise.resolve();
+        (h.sent as string[]).length = 0;
+        h.setPosition(12.5);
+        h.setLivePosition(20.0);
+        // 把角色重设为 master 会立即广播一次
+        await h.api.setRole('master');
+        const frame = JSON.parse(h.sent[h.sent.length - 1]!) as StateFrame;
+        expect(frame.positionMs).toBe(20_000);
         h.api.dispose();
     });
 });

@@ -9,8 +9,6 @@
  * 都使用换算后的主设备时钟，绝不能用从设备本机时间直接减主设备的 wallClockMs。
  * 时钟对齐而非采样同源：实际误差受 Wi-Fi、蓝牙耳机与解码缓冲影响，通常 100～300ms。
  */
-import { atom, useAtomValue } from 'jotai';
-
 import { publishToUi } from '@/infra/uiMirror';
 import {
     nativeLanSync,
@@ -19,6 +17,16 @@ import {
 } from '@/native/lanSync';
 
 import { ClockSync } from './clockSync';
+import {
+    BROADCAST_IDLE_MS,
+    BROADCAST_PLAYING_MS,
+    DRIFT_THRESHOLD_MS,
+    FRAME_STALE_RESET_MS,
+    SEEK_COOLDOWN_MS,
+    START_LEAD_MS,
+    VOLUME_EPSILON,
+} from './constants';
+import { readLiveProgress } from './progress';
 import {
     clampVolume,
     expectedPositionMs,
@@ -31,9 +39,21 @@ import {
     type LanSyncRole,
     type StateFrame,
 } from './protocol';
+import {
+    clockOffsetMsAtom,
+    lanAvailableAtom,
+    lastDriftMsAtom,
+    lastSyncAtAtom,
+    localIdAtom,
+    localNameAtom,
+    peersAtom,
+    roleAtom,
+    slaveCountAtom,
+    statusAtom,
+} from './store';
 
+import type { LanSyncDeps, LanSyncPlayer } from './types';
 import type { IConfig } from '@/core/config';
-import type { MusicItem } from '@/types';
 
 export type {
     AckFrame,
@@ -49,61 +69,19 @@ export {
     toSyncSong,
 } from './protocol';
 
-/** 起播对齐给从设备留的解码余量（ms） */
-const START_LEAD_MS = 400;
-/** 超过该漂移才 seek，避免频繁微调造成卡顿 */
-const DRIFT_THRESHOLD_MS = 250;
-/** 主设备广播周期：播放中 500ms、暂停时 1000ms */
-const BROADCAST_PLAYING_MS = 500;
-const BROADCAST_IDLE_MS = 1000;
-/** 音量变化小于该阈值不重复写系统媒体音量 */
-const VOLUME_EPSILON = 0.015;
-/** 超过该时长没有收到主设备状态帧，视为连接中断过，重新接受任意 seq */
-const FRAME_STALE_RESET_MS = 5000;
-
-export interface LanSyncPlayer {
-    getCurrentMusic(): MusicItem | null;
-    getPlaybackState(): string;
-    getProgress(): { position: number; duration: number; buffered: number };
-    getPlaybackRate(): number;
-    play(item?: MusicItem): Promise<void>;
-    pause(): Promise<void>;
-    seekTo(seconds: number): Promise<void>;
-    setPlaybackRate(rate: number): Promise<void>;
-}
-
-export interface LanSyncDeps {
-    config: IConfig;
-    native: INativeLanSync;
-    player: LanSyncPlayer;
-    now?: () => number;
-}
-
-export type LanSyncStatus = 'off' | 'starting' | 'ready' | 'error';
-
-/* atom 保持模块私有，外部经 hooks 读、经 lanSync 写 */
-const roleAtom = atom<LanSyncRole>('off');
-const statusAtom = atom<LanSyncStatus>('off');
-const peersAtom = atom<LanSyncPeer[]>([]);
-const slaveCountAtom = atom<number>(0);
-const lanAvailableAtom = atom<boolean>(false);
-const lastSyncAtAtom = atom<number | null>(null);
-const lastDriftMsAtom = atom<number | null>(null);
-/** 从设备估算的「主设备时钟 - 本机时钟」偏移；null 表示尚未校准 */
-const clockOffsetMsAtom = atom<number | null>(null);
-const localIdAtom = atom<string>('');
-const localNameAtom = atom<string>('');
-
-export const useLanSyncRole = () => useAtomValue(roleAtom);
-export const useLanSyncStatus = () => useAtomValue(statusAtom);
-export const useLanSyncPeers = () => useAtomValue(peersAtom);
-export const useLanSyncSlaveCount = () => useAtomValue(slaveCountAtom);
-export const useLanSyncLanAvailable = () => useAtomValue(lanAvailableAtom);
-export const useLanSyncLastSyncAt = () => useAtomValue(lastSyncAtAtom);
-export const useLanSyncLastDriftMs = () => useAtomValue(lastDriftMsAtom);
-export const useLanSyncClockOffsetMs = () => useAtomValue(clockOffsetMsAtom);
-export const useLanSyncLocalId = () => useAtomValue(localIdAtom);
-export const useLanSyncLocalName = () => useAtomValue(localNameAtom);
+export type { LanSyncDeps, LanSyncPlayer, LanSyncStatus } from './types';
+export {
+    useLanSyncClockOffsetMs,
+    useLanSyncLanAvailable,
+    useLanSyncLastDriftMs,
+    useLanSyncLastSyncAt,
+    useLanSyncLocalId,
+    useLanSyncLocalName,
+    useLanSyncPeers,
+    useLanSyncRole,
+    useLanSyncSlaveCount,
+    useLanSyncStatus,
+} from './store';
 
 export interface ILanSync {
     readonly available: boolean;
@@ -135,6 +113,8 @@ class LanSync implements ILanSync {
     #broadcasting = false;
     /** 串行化从设备的异步取词/起播/seek，杜绝旧帧覆盖新帧 */
     #applyChain: Promise<void> = Promise.resolve();
+    /** 上一次纠偏 seek 的本机时刻；冷却期内不再 seek */
+    #lastSeekAt: number | null = null;
 
     /* ---- 从设备时钟校准 ---- */
     readonly #clock: ClockSync;
@@ -212,6 +192,7 @@ class LanSync implements ILanSync {
         // 角色切换后需要重新按新主设备的 seq 序号接受状态帧
         this.#lastFrameSeq = -1;
         this.#lastFrameAt = null;
+        this.#lastSeekAt = null;
         this.#clock.reset();
         if (role === 'off') {
             this.#stopBroadcast();
@@ -297,11 +278,12 @@ class LanSync implements ILanSync {
             // 先完成异步的音量读取，再在同一时刻相邻采样进度与 wall clock，
             // 避免「取样时间」与「时间戳」之间夹着 await 造成系统性偏差。
             const volume = await this.#native.getVolume();
+            // 进度改用实时值：500ms 进度镜像滞后会把最多半秒的误差带进时间戳基准
+            const progress = await readLiveProgress(this.#player);
+            const wallClockMs = this.#now();
             const current = this.#player.getCurrentMusic();
-            const progress = this.#player.getProgress();
             const state = this.#player.getPlaybackState();
             const rate = this.#player.getPlaybackRate();
-            const wallClockMs = this.#now();
             const frame: StateFrame = {
                 t: 'state',
                 masterId: this.#native.getDeviceId(),
@@ -405,6 +387,7 @@ class LanSync implements ILanSync {
         // 换了主设备：新主设备的时钟体系不同，旧偏移作废并按它重新校准
         if (this.#clock.setMaster(frame.masterId)) {
             this.#lastFrameSeq = -1;
+            this.#lastSeekAt = null;
         }
         if (frame.seq <= this.#lastFrameSeq) {
             return;
@@ -441,6 +424,7 @@ class LanSync implements ILanSync {
         }
 
         if (!frame.song) {
+            this.#lastSeekAt = null;
             if (current && this.#player.getPlaybackState() === 'playing') {
                 await this.#player.pause();
             }
@@ -463,6 +447,8 @@ class LanSync implements ILanSync {
             );
             if (targetMs > 0) {
                 await this.#player.seekTo(targetMs / 1000);
+                // 起播定位后给解码器留出缓冲时间，避免随后几帧立刻再次纠偏
+                this.#lastSeekAt = this.#now();
             }
             // 刚切歌/起播还没有可信的稳态误差，不把它当成 0ms 上报，等下一帧实测
             publishToUi(lastDriftMsAtom, null);
@@ -470,21 +456,37 @@ class LanSync implements ILanSync {
             return;
         }
 
-        let positionMs = this.#player.getProgress().position * 1000;
+        let positionMs = (await readLiveProgress(this.#player)).position * 1000;
         if (frame.state === 'playing') {
-            if (this.#player.getPlaybackState() !== 'playing') {
+            const beforeResume = this.#player.getPlaybackState();
+            const canResume =
+                beforeResume === 'paused' ||
+                beforeResume === 'stopped' ||
+                beforeResume === 'idle' ||
+                beforeResume === 'error';
+            if (canResume) {
                 await this.#player.play();
-                positionMs = this.#player.getProgress().position * 1000;
+                this.#lastSeekAt = null;
+                positionMs =
+                    (await readLiveProgress(this.#player)).position * 1000;
             }
             const targetMs = expectedPositionMs(frame, this.#masterNow(), 0);
             const driftMs = Math.round(targetMs - positionMs);
-            if (Math.abs(driftMs) > DRIFT_THRESHOLD_MS) {
+            // 只在真正稳态播放时纠偏：加载/缓冲中的进度不代表实际播放位置，
+            // 此时 seek 只会打断缓冲让从设备反复卡顿
+            const playing = this.#player.getPlaybackState() === 'playing';
+            const cooling =
+                this.#lastSeekAt !== null &&
+                this.#now() - this.#lastSeekAt < SEEK_COOLDOWN_MS;
+            if (playing && Math.abs(driftMs) > DRIFT_THRESHOLD_MS && !cooling) {
                 await this.#player.seekTo(targetMs / 1000);
+                this.#lastSeekAt = this.#now();
             }
             // 无论本次是否纠偏，都上报「纠偏前」实际量到的偏差；
             // 把 seek 目标值当实测值上报会永远显示 0ms，掩盖真实漂移。
-            this.#sendAck(frame, positionMs, driftMs, true);
+            this.#sendAck(frame, positionMs, driftMs, playing);
         } else {
+            this.#lastSeekAt = null;
             if (this.#player.getPlaybackState() === 'playing') {
                 await this.#player.pause();
             }

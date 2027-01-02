@@ -484,6 +484,11 @@ export class Player implements IPlayer {
         return readProgress();
     }
 
+    /** 向原生实时查询当前曲目进度（不走 500ms 进度镜像），供局域网同步对齐使用 */
+    async getProgressNow(): Promise<Progress> {
+        return audioEngine.getProgress();
+    }
+
     getPlaybackState(): PlaybackState {
         return readPlaybackState();
     }
