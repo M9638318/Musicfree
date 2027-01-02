@@ -864,5 +864,34 @@
         "error_too_many_tracks": "More than 1000 tracks, please split the file",
         "error_no_search_plugin": "Enable at least one searchable music plugin in Plugin Manager first",
         "error_match_failed": "Matching stopped unexpectedly. Click \"Resume\" to retry pending tracks"
+    },
+    "lanSync": {
+        "self": "This device",
+        "title": "LAN Sync",
+        "lan_available": "LAN connected",
+        "lan_unavailable": "No LAN connection detected",
+        "connecting": "Connecting to LAN…",
+        "error": "Connection failed, check your network and try again",
+        "master_status": "Slaves connected: {{count}}",
+        "master_wait_ack": "Waiting for slaves to report…",
+        "slave_clock_syncing": "Calibrating device clocks…",
+        "slave_clock_synced": "Clocks aligned (offset {{ms}}ms)",
+        "slave_wait_master": "Waiting for the master…",
+        "drift": "Playback drift: {{ms}}ms",
+        "no_peers": "No other devices found on the LAN",
+        "peers_title": "Devices on the LAN ({{count}})",
+        "peer_role": {
+            "master": "Master",
+            "slave": "Slave",
+            "off": "Idle"
+        },
+        "role": {
+            "off": "Not syncing",
+            "off_desc": "This device does not join sync",
+            "master": "Act as master",
+            "master_desc": "This device plays; others follow",
+            "slave": "Act as slave",
+            "slave_desc": "Follow the master playback"
+        }
     }
 }

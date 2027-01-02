@@ -31,6 +31,7 @@ import { ProgressBar } from '../../ui/ProgressBar';
 import { showModal } from '../../ui/Modal/modalManager';
 import { toggleQueueDrawer } from '../QueueDrawer/queueDrawerState';
 import AudioEffectPopover from '../PlayerBar/AudioEffectPopover';
+import LanSyncPopover from '../../business/LanSync/LanSyncPopover';
 import LyricPopover from '../PlayerBar/LyricPopover';
 import QualityPopover from '../PlayerBar/QualityPopover';
 import SpeedPopover from '../PlayerBar/SpeedPopover';
@@ -177,6 +178,7 @@ const PlaybackControls = memo(function PlaybackControls() {
 
                 {/* 右区：声音与播放队列，与主界面底栏同序 */}
                 <div className="l-fullscreen-player__bar-right">
+                    <LanSyncPopover owner="fullscreen" />
                     <AudioEffectPopover owner="fullscreen" />
                     <QualityPopover />
                     <SpeedPopover />

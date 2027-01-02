@@ -22,6 +22,7 @@ import mediaMeta from '@infra/mediaMeta/renderer';
 import downloadManager from '@infra/downloadManager/renderer';
 import localMusic from '@infra/localMusic/renderer';
 import trackPlayer from '@renderer/mainWindow/core/trackPlayer';
+import { provideLanSync, lanSync } from '@renderer/mainWindow/core/lanSync';
 import audioEffect from '@renderer/mainWindow/core/audioEffect';
 import { runPostBootstrapTasks } from './postBootstrap';
 import { setupCommandHandlers } from '@renderer/mainWindow/core/commandHandlers';
@@ -83,6 +84,10 @@ export default async function bootstrapMainWindow(): Promise<void> {
     } catch (err) {
         console.error('[Bootstrap] audioEffect setup failed:', err);
     }
+
+    // Phase 4.8: 局域网同步协调器（依赖 trackPlayer 与 IPC 桥；恢复上次角色）
+    provideLanSync();
+    lanSync.setup();
 
     // Phase 5: 非播放器相关的 command handler
     setupCommandHandlers();

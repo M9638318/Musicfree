@@ -126,6 +126,9 @@ class TrackPlayer {
     /** 每次切换音质自增；只有最后一次选择生效 */
     private qualitySeq = 0;
 
+    /** 局域网同步追平的临时变速生效中：speedChange 不写 atom 与持久化，避免污染用户偏好 */
+    private syncRateActive = false;
+
     // 连续播放错误计数
     private consecutiveErrors = 0;
     private readonly MAX_CONSECUTIVE_ERRORS = 3;
@@ -484,6 +487,21 @@ class TrackPlayer {
         this.audioController.setSpeed(speed);
     }
 
+    /**
+     * 仅调整解码输出速率（局域网同步追平用）：不改用户偏好、不写 localStorage、
+     * 不更新 UI 的倍速显示；传 null 恢复为用户偏好速率。
+     */
+    setSyncRate(rate: number | null): void {
+        this.syncRateActive = rate !== null;
+        const target = rate ?? syncKV.get('player.speed') ?? store.get(speedAtom) ?? 1;
+        this.audioController.setSpeed(target);
+    }
+
+    /** 向解码器实时查询当前播放位置（秒），供局域网同步对齐使用 */
+    getCurrentPosition(): number {
+        return this.audioController.position;
+    }
+
     /** 切换当前歌曲的音质；返回是否切到了所选音质，被切歌或更晚的选择取代时返回 null */
     async setQuality(quality: IMusic.IQualityKey): Promise<boolean | null> {
         const current = this.playQueue.getCurrentMusic();
@@ -650,6 +668,8 @@ class TrackPlayer {
         });
 
         this.audioController.on('speedChange', (speed) => {
+            // 同步追平的临时变速不下发 UI / 持久化；用户手动调速（setSpeed）不受影响
+            if (this.syncRateActive) return;
             store.set(speedAtom, speed);
             syncKV.set('player.speed', speed);
         });

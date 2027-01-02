@@ -861,5 +861,34 @@
         "error_too_many_tracks": "曲目数超过 1000 首上限，请拆分后再导入",
         "error_no_search_plugin": "请先在「插件管理」里启用至少一个支持搜索的音乐插件",
         "error_match_failed": "匹配过程异常中断，可点击「继续匹配」重试未处理的曲目"
+    },
+    "lanSync": {
+        "self": "本机",
+        "title": "局域网同步",
+        "lan_available": "已连接局域网",
+        "lan_unavailable": "未检测到局域网连接",
+        "connecting": "正在连接局域网…",
+        "error": "连接失败，请检查网络后重试",
+        "master_status": "已连接从设备：{{count}}",
+        "master_wait_ack": "等待从设备反馈…",
+        "slave_clock_syncing": "正在校准设备时钟…",
+        "slave_clock_synced": "设备时钟已对齐（时差 {{ms}}ms）",
+        "slave_wait_master": "等待主设备播放…",
+        "drift": "播放偏差：{{ms}}ms",
+        "no_peers": "未发现局域网内的其他设备",
+        "peers_title": "局域网内的设备（{{count}}）",
+        "peer_role": {
+            "master": "主设备",
+            "slave": "从设备",
+            "off": "空闲"
+        },
+        "role": {
+            "off": "不同步",
+            "off_desc": "此设备不参与同步",
+            "master": "作为主设备",
+            "master_desc": "此设备播放，其他设备跟随",
+            "slave": "作为从设备",
+            "slave_desc": "跟随主设备的播放进度"
+        }
     }
 }

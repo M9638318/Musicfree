@@ -1,6 +1,7 @@
 import type { ForgeConfig } from '@electron-forge/shared-types';
 import { MakerDMG } from '@electron-forge/maker-dmg';
 import { MakerDeb } from '@electron-forge/maker-deb';
+import { MakerSquirrel } from '@electron-forge/maker-squirrel';
 import { MakerRpm } from '@electron-forge/maker-rpm';
 import { AutoUnpackNativesPlugin } from '@electron-forge/plugin-auto-unpack-natives';
 import { WebpackPlugin } from '@electron-forge/plugin-webpack';
@@ -193,6 +194,12 @@ const config: ForgeConfig = {
         },
     },
     makers: [
+        // Windows 安装包（Squirrel.Standalone：Setup.exe + nupkg，供 GitHub Actions 构建发布）
+        new MakerSquirrel({
+            name: 'MusicFree',
+            setupIcon: path.resolve(__dirname, 'res/logo.ico'),
+            noMsi: true,
+        }),
         // 窗口大小取背景图（1x）尺寸，图标位置与背景上的箭头对齐
         new MakerDMG({
             format: 'ULFO',

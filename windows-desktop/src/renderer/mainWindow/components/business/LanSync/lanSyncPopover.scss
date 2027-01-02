@@ -1,0 +1,193 @@
+// ============================================================================
+// LanSyncPopover — 「局域网同步」按钮与面板样式（底部播放栏、播放详情页共用）
+// ============================================================================
+//
+// 按钮沿用底部播放栏的 l-player-bar__ctrl-btn；面板外观与音效气泡一致
+// （bg-modal + 描边 + 圆角卡片），从按钮上方弹出、右边与按钮对齐。
+
+.l-lan-sync-popover {
+    position: relative;
+    display: flex;
+    align-items: center;
+
+    .l-player-bar__ctrl-btn.is-open {
+        color: var(--color-text-primary);
+    }
+
+    &__spinner {
+        animation: l-lan-sync-popover-spin 1s linear infinite;
+    }
+
+    &__panel {
+        position: absolute;
+        bottom: calc(100% + var(--space-3));
+        right: 0;
+        z-index: var(--z-popover);
+        width: 300px;
+        padding: var(--space-2);
+        background-color: var(--color-bg-modal);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-card);
+        box-shadow: var(--shadow-md);
+    }
+
+    // ── 头部：本机名 + 局域网状态 ──
+
+    &__header {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        padding: var(--space-1) var(--space-3) var(--space-2);
+        color: var(--color-text-secondary);
+    }
+
+    &__device {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: var(--font-size-sm);
+    }
+
+    &__lan {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+
+        &.is-ok {
+            background-color: var(--color-success);
+        }
+
+        &.is-bad {
+            background-color: var(--color-danger);
+        }
+    }
+
+    // ── 角色选项 ──
+
+    &__option {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        width: 100%;
+        padding: var(--space-1) var(--space-3);
+        border: none;
+        border-radius: var(--radius-control);
+        background: none;
+        text-align: left;
+        color: var(--color-text-primary);
+        cursor: pointer;
+
+        &:hover:not(:disabled) {
+            background-color: var(--color-fill-subtle-hover);
+        }
+
+        &:disabled {
+            cursor: default;
+            opacity: 0.6;
+        }
+
+        &.is-checked {
+            background-color: var(--color-fill-subtle-selected);
+        }
+    }
+
+    &__option-main {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        font-size: var(--font-size-sm);
+    }
+
+    &__option-icon {
+        color: var(--color-primary);
+    }
+
+    &__option-desc {
+        padding-left: calc(14px + var(--space-2));
+        font-size: var(--font-size-xs);
+        color: var(--color-text-tertiary);
+    }
+
+    &__divider {
+        height: 1px;
+        margin: var(--space-2) var(--space-3);
+        background-color: var(--color-border-subtle);
+    }
+
+    // ── 状态 ──
+
+    &__status {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
+        padding: 0 var(--space-3);
+    }
+
+    &__status-row {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        font-size: var(--font-size-xs);
+        color: var(--color-text-secondary);
+
+        &.is-error {
+            color: var(--color-danger);
+        }
+    }
+
+    // ── 设备列表 ──
+
+    &__section-title {
+        padding: 0 var(--space-3);
+        font-size: var(--font-size-xs);
+        color: var(--color-text-tertiary);
+    }
+
+    &__no-peers {
+        padding: var(--space-1) var(--space-3) var(--space-2);
+        font-size: var(--font-size-xs);
+        color: var(--color-text-tertiary);
+    }
+
+    &__peers {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        max-height: 160px;
+        padding: 0 var(--space-2) var(--space-2);
+        overflow-y: auto;
+    }
+
+    &__peer {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        padding: var(--space-1) var(--space-2);
+        border-radius: var(--radius-control);
+        font-size: var(--font-size-xs);
+    }
+
+    &__peer-name {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--color-text-primary);
+    }
+
+    &__peer-role {
+        flex-shrink: 0;
+        padding: 0 var(--space-2);
+        border-radius: var(--radius-control);
+        background-color: var(--color-fill-subtle);
+        color: var(--color-text-secondary);
+    }
+}
+
+@keyframes l-lan-sync-popover-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}

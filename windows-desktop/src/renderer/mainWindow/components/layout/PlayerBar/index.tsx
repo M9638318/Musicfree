@@ -25,6 +25,7 @@ import VolumePopover from './VolumePopover';
 import SpeedPopover from './SpeedPopover';
 import QualityPopover from './QualityPopover';
 import AudioEffectPopover from './AudioEffectPopover';
+import LanSyncPopover from '../../business/LanSync/LanSyncPopover';
 import './index.scss';
 
 // ─── PlayerBar ───
@@ -157,6 +158,7 @@ export default function PlayerBar() {
 
                 {/* ── 右侧: 工具 ── */}
                 <div className="l-player-bar__right">
+                    <LanSyncPopover owner="player-bar" />
                     <AudioEffectPopover owner="player-bar" />
                     <QualityPopover />
                     <SpeedPopover />

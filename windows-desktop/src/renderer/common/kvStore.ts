@@ -43,6 +43,8 @@ export interface ISyncKVSchema {
     'migration.v1Completed': boolean;
     /** 1.0.0 迁移的歌单顺序（旧版追加为旧 → 新）是否已修正；新迁移的歌单已直接按新 → 旧导入 */
     'migration.v1OrderFixed': boolean;
+    /** 局域网同步角色（off / master / slave），重启后恢复 */
+    'lanSync.role': string;
 }
 
 /** 异步 KV Schema（IndexedDB） */

@@ -1,0 +1,79 @@
+name: Build Desktop
+run-name: 构建桌面端（${{ inputs.os }}）· ${{ github.ref_name }}
+
+# 构建桌面端安装包并上传为 Artifact（保留 30 天），不直接对外发版。
+#   - 手动触发：Actions 页运行 "Build Desktop"，可选 Windows / Linux。
+#   - 与 Build Android 一致的权限约束：只有仓库拥有者能执行。
+on:
+  workflow_dispatch:
+    inputs:
+      os:
+        description: '目标平台（windows = Setup 安装包；linux = deb/rpm）'
+        required: true
+        default: 'windows'
+        type: choice
+        options:
+          - windows
+          - linux
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Desktop (${{ inputs.os }})
+    if: >-
+      github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ${{ inputs.os == 'windows' && 'windows-latest' || 'ubuntu-latest' }}
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Install dependencies
+        working-directory: windows-desktop
+        run: pnpm install --frozen-lockfile
+
+      - name: Build & make installer
+        working-directory: windows-desktop
+        shell: bash
+        run: |
+          set -e
+          if [ "${{ inputs.os }}" = "windows" ]; then
+            npx electron-forge make --platform win32
+          else
+            npx electron-forge make --platform linux
+          fi
+
+      - name: Upload artifacts (Windows)
+        if: inputs.os == 'windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: MusicFree-windows-${{ github.sha }}
+          path: |
+            windows-desktop/out/make/squirrel.windows/*.exe
+            windows-desktop/out/make/squirrel.windows/*.nupkg
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload artifacts (Linux)
+        if: inputs.os == 'linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: MusicFree-linux-${{ github.sha }}
+          path: |
+            windows-desktop/out/make/**/*.deb
+            windows-desktop/out/make/**/*.rpm
+          if-no-files-found: error
+          retention-days: 30

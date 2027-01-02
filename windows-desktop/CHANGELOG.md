@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### 新增
 
+- 局域网多设备同步播放：与 Android 端同一协议，同一 Wi‑Fi 下 Windows 设备可与 Android 手机互为主从——设一台为主设备统一控制音乐、进度与音量，其余设备按共同时钟跟随（NTP 式时钟校准 + ±3% 变速追平，稳态误差 < 50ms）；底部播放栏与全屏播放页新增「局域网同步」面板，可切换主 / 从角色并查看设备列表、时钟对齐与实时偏差
 - 支持在音效设置里调高音量（[#780](https://github.com/maotoumao/MusicFree/discussions/780)）
 - 支持在 Windows 11 任务栏显示歌词和切歌（[#527](https://github.com/maotoumao/MusicFreeDesktop/issues/527)）
 

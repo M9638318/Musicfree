@@ -15,6 +15,7 @@ import '@infra/mediaMeta/preload';
 import '@infra/downloadManager/preload';
 import '@infra/localMusic/preload';
 import '@infra/backup/preload';
+import '@infra/lanSync/preload';
 import '@infra/effectPack/preload/main';
 import '@infra/lyricTranslate/preload';
 import '@infra/playlistTextImport/preload';

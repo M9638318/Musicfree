@@ -861,5 +861,34 @@
         "error_too_many_tracks": "曲目數超過 1000 首上限，請拆分後再匯入",
         "error_no_search_plugin": "請先在「插件管理」裡啟用至少一個支援搜尋的音樂插件",
         "error_match_failed": "匹配過程異常中斷，可點擊「繼續匹配」重試未處理的曲目"
+    },
+    "lanSync": {
+        "self": "本機",
+        "title": "區域網路同步",
+        "lan_available": "已連線區域網路",
+        "lan_unavailable": "未偵測到區域網路連線",
+        "connecting": "正在連線區域網路…",
+        "error": "連線失敗，請檢查網路後重試",
+        "master_status": "已連線從屬裝置：{{count}}",
+        "master_wait_ack": "等待從屬裝置回報…",
+        "slave_clock_syncing": "正在校準裝置時鐘…",
+        "slave_clock_synced": "裝置時鐘已對齊（時差 {{ms}}ms）",
+        "slave_wait_master": "等待主控裝置播放…",
+        "drift": "播放偏差：{{ms}}ms",
+        "no_peers": "未發現區域網路內的其他裝置",
+        "peers_title": "區域網路內的裝置（{{count}}）",
+        "peer_role": {
+            "master": "主控裝置",
+            "slave": "從屬裝置",
+            "off": "閒置"
+        },
+        "role": {
+            "off": "不同步",
+            "off_desc": "此裝置不參與同步",
+            "master": "作為主控裝置",
+            "master_desc": "此裝置播放，其他裝置跟隨",
+            "slave": "作為從屬裝置",
+            "slave_desc": "跟隨主控裝置的播放進度"
+        }
     }
 }

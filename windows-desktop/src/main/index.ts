@@ -19,6 +19,7 @@ import mediaMeta from '@infra/mediaMeta/main';
 import downloadManager from '@infra/downloadManager/main';
 import localMusic from '@infra/localMusic/main';
 import backup from '@infra/backup/main';
+import lanSync from '@infra/lanSync/main';
 import pluginHost from '@infra/pluginHost/main';
 import effectPack from '@infra/effectPack/main';
 import lyricTranslateMain from '@infra/lyricTranslate/main';
@@ -165,6 +166,9 @@ async function bootstrapInfra(windowManager: IWindowManager) {
         appConfig,
         backupProvider: playlistManager.getBackupProvider(),
     });
+
+    // 局域网同步：UDP 发现 + TCP 传输在主进程，播放协调在渲染进程
+    lanSync.setup({ windowManager });
 
     // 注册内建插件
     pluginManager.registerBuiltinPlugin(localPluginDefine, LOCAL_PLUGIN_HASH);
