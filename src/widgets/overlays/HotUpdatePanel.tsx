@@ -136,6 +136,11 @@ function HotUpdatePanelView({ close }: OverlayProps<void, void>) {
                             }
                         />
                     </View>
+                    {status.usingPatch ? (
+                        <Text size="sm" color="textSecondary">
+                            {t('hotUpdate.patchNote')}
+                        </Text>
+                    ) : null}
                 </View>
 
                 {available ? (
