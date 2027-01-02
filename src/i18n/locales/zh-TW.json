@@ -277,6 +277,7 @@
         "restart": "立即重啟",
         "unsupported": "目前平台不支援增量更新",
         "network": "網路錯誤，請稍後重試",
+        "networkDetail": "網路錯誤：{detail}",
         "format": "修補檔案格式不正確",
         "incompatible": "此修補須先更新完整 APK 才能使用",
         "sha256": "修補校驗失敗，檔案可能已損毀或被竄改",

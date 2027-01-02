@@ -107,6 +107,55 @@ export function isUpdateManifest(value: unknown): value is UpdateManifest {
     );
 }
 
+/** 比较两个补丁版本号（如 js-1.0.9.3）：a > b 返回正数，相等返回 0，a < b 返回负数 */
+export function comparePatchVersion(a: string, b: string): number {
+    const segments = (value: string): number[] =>
+        (value.match(/\d+/g) ?? []).map(Number).filter(n => Number.isFinite(n));
+    const left = segments(a);
+    const right = segments(b);
+    const length = Math.max(left.length, right.length);
+    for (let i = 0; i < length; i++) {
+        const x = left[i] ?? 0;
+        const y = right[i] ?? 0;
+        if (x !== y) {
+            return x - y;
+        }
+    }
+    return 0;
+}
+
+const BASE64_CHARS =
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+/* eslint-disable no-bitwise */
+/** 字节数组转 Base64（纯 JS，兼容不提供 btoa 的 Hermes 环境） */
+export function bytesToBase64(bytes: Uint8Array): string {
+    const parts: string[] = [];
+    let chunk = '';
+    const at = (index: number) => BASE64_CHARS.charAt(index);
+    for (let i = 0; i < bytes.length; i += 3) {
+        const b0 = bytes[i] ?? 0;
+        const hasB1 = i + 1 < bytes.length;
+        const hasB2 = i + 2 < bytes.length;
+        const b1 = hasB1 ? bytes[i + 1] ?? 0 : 0;
+        const b2 = hasB2 ? bytes[i + 2] ?? 0 : 0;
+        chunk +=
+            at(b0 >> 2) +
+            at(((b0 & 3) << 4) | (b1 >> 4)) +
+            (hasB1 ? at(((b1 & 15) << 2) | (b2 >> 6)) : '=') +
+            (hasB2 ? at(b2 & 63) : '=');
+        if (chunk.length >= 16384) {
+            parts.push(chunk);
+            chunk = '';
+        }
+    }
+    if (chunk) {
+        parts.push(chunk);
+    }
+    return parts.join('');
+}
+/* eslint-enable no-bitwise */
+
 /** 汇总清单里的全部下载地址：主地址优先，备用镜像去重后依次追加 */
 export function manifestDownloadUrls(manifest: UpdateManifest): string[] {
     const out: string[] = [];

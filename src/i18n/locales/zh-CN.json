@@ -277,6 +277,7 @@
         "restart": "立即重启",
         "unsupported": "当前平台不支持增量更新",
         "network": "网络错误，请稍后重试",
+        "networkDetail": "网络错误：{detail}",
         "format": "补丁文件格式不正确",
         "incompatible": "该补丁需要更新完整 APK 后才能使用",
         "sha256": "补丁校验失败，文件可能已损坏或被篡改",

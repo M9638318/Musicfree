@@ -34,6 +34,7 @@
 ### 修复
 
 - 修复增量更新在线下载补丁时报「网络错误」的问题：补丁下载与清单检查改为多线路（仓库 raw / GitHub Release / jsDelivr）自动回退，放宽下载超时，下载成功但校验失败时也会换线路重试；安装失败不再被误报为网络错误
+- 修复更新一次后再次检查更新/下载补丁必定报「网络错误」的问题：清单请求不再附加随机查询参数（部分网络会拒绝带查询串的地址），同一镜像失败自动重试一次；系统下载器全部失败后改用 fetch 同栈兜底下载；镜像返回旧清单时不再提示降级，网络错误提示附带具体原因
 - 修复主从设备系统时间相差约 2 秒时，从设备实际存在约 2 秒时间差、面板却显示 0 毫秒误差的问题（此前直接拿本机时间减主设备时间戳，并把纠偏目标当作实测值上报）
 - 修复主设备切歌后从设备播放出不同歌曲内容的问题：同步帧改为携带完整曲目信息（含内嵌音源与插件透传字段），避免从设备解析失败后自动跳到本地队列的下一首；同时兼容主设备重启或更换后从设备重新接受状态帧
 - 修复主设备暂停时切歌，从设备会自动出声播放的问题
@@ -89,6 +90,7 @@
 ### Fixed
 
 - Fixed "network error" when downloading incremental update patches in-app: patch download and manifest checks now fall back across multiple mirrors (repo raw / GitHub Release / jsDelivr), use more tolerant timeouts, and retry another mirror when a download fails integrity verification; install failures are no longer misreported as network errors
+- Fixed "network error" when checking for updates or downloading a patch a second time: manifest requests no longer append a random query parameter (some networks reject query strings on that host), each mirror is retried once on transient failure, a fetch-based download acts as fallback when the native downloader fails, stale mirror manifests no longer offer a downgrade, and network errors now include the concrete reason
 - Followers no longer show about 2 seconds of real drift with a "0 ms" panel readout when the two devices' system clocks differ by ~2 seconds (previously compared local time directly with the master timestamp and reported the seek target as measured drift)
 - Followers could play different song content after the master changed songs: state frames now carry the full track (including embedded sources and plugin fields) so followers do not fail to resolve and auto-skip to their local queue; followers also accept frames again after the master restarts or changes
 - Followers no longer start playing audibly when the master changes songs while paused

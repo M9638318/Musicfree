@@ -10,6 +10,7 @@ import {
     hash,
     mkdir,
     unlink,
+    writeFile,
 } from '@dr.pogodin/react-native-fs';
 import { atom, getDefaultStore } from 'jotai';
 
@@ -18,6 +19,8 @@ import { pickFile as pickDocument } from '@/infra/documentPicker';
 import { nativeHotUpdate } from '@/native/hotUpdate';
 
 import {
+    bytesToBase64,
+    comparePatchVersion,
     isHostCompatible,
     isHotUpdateStatus,
     isPatchManifest,
@@ -89,18 +92,64 @@ export interface HotUpdateDeps {
     mkdir: (path: string) => Promise<void>;
     unlink: (path: string) => Promise<void>;
     fetchJson: (url: string) => Promise<unknown>;
+    /** 兜底下载：与清单请求共用 RN fetch 网络栈，返回二进制响应体 */
+    fetchBinary: (url: string) => Promise<ArrayBuffer>;
+    writeFile: (
+        path: string,
+        contents: string,
+        encoding: 'base64',
+    ) => Promise<void>;
     cachesDir: string;
+}
+
+/** 每个清单镜像的尝试次数：一次失败多为瞬时抖动，重试一次再换镜像 */
+const MANIFEST_ATTEMPTS = 2;
+
+function normalizeFetchError(e: unknown): Error {
+    if (e instanceof Error && e.name === 'AbortError') {
+        return new Error('timeout');
+    }
+    return e instanceof Error ? e : new Error(String(e));
 }
 
 async function defaultFetchJson(url: string): Promise<unknown> {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15000);
+    const timer = setTimeout(() => controller.abort(), 10000);
     try {
-        const res = await fetch(url, { signal: controller.signal });
+        // 不带随机查询参数（部分网络会拦截），改用 no-cache 请求头取最新清单
+        const res = await fetch(url, {
+            signal: controller.signal,
+            headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
+        });
         if (!res.ok) {
             throw new Error(`HTTP ${res.status}`);
         }
         return await res.json();
+    } catch (e) {
+        throw normalizeFetchError(e);
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function defaultFetchBinary(url: string): Promise<ArrayBuffer> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+    try {
+        const res = await fetch(url, {
+            signal: controller.signal,
+            headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
+        });
+        if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+        }
+        const buffer = await res.arrayBuffer();
+        if (buffer.byteLength > MAX_PATCH_BYTES) {
+            throw new HotUpdateError('format', 'patch too large');
+        }
+        return buffer;
+    } catch (e) {
+        throw normalizeFetchError(e);
     } finally {
         clearTimeout(timer);
     }
@@ -131,6 +180,9 @@ const defaultDeps: HotUpdateDeps = {
     mkdir,
     unlink,
     fetchJson: defaultFetchJson,
+    fetchBinary: defaultFetchBinary,
+    writeFile: (path, contents, encoding) =>
+        writeFile(path, contents, encoding),
     cachesDir: CachesDirectoryPath,
 };
 
@@ -187,15 +239,19 @@ export class HotUpdate {
         let raw: unknown = null;
         let lastError: unknown = null;
         for (const url of HOT_UPDATE_MANIFEST_URLS) {
-            try {
-                // 带时间戳绕过 CDN 缓存，清单更新后能立刻看到
-                raw = await this.#deps.fetchJson(
-                    `${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`,
-                );
-                lastError = null;
+            let loaded = false;
+            for (let attempt = 0; attempt < MANIFEST_ATTEMPTS; attempt++) {
+                try {
+                    raw = await this.#deps.fetchJson(url);
+                    lastError = null;
+                    loaded = true;
+                    break;
+                } catch (e) {
+                    lastError = e;
+                }
+            }
+            if (loaded) {
                 break;
-            } catch (e) {
-                lastError = e;
             }
         }
         if (lastError) {
@@ -208,7 +264,12 @@ export class HotUpdate {
         if (!isHostCompatible(raw.minHostVersion, status.hostVersion)) {
             throw new HotUpdateError('incompatible');
         }
-        if (status.activeVersion === raw.version) {
+        // 只提示严格更新的版本：镜像可能返回旧缓存，或本机已装了更新的补丁，
+        // 不能让用户「降级」回旧补丁，也不应把旧清单当成新更新反复提示。
+        if (
+            status.activeVersion &&
+            comparePatchVersion(raw.version, status.activeVersion) <= 0
+        ) {
             getDefaultStore().set(hotUpdateAvailableAtom, null);
             return null;
         }
@@ -218,7 +279,8 @@ export class HotUpdate {
 
     /**
      * 下载线上补丁并安装；成功返回最新状态。
-     * 按清单给出的主地址与备用镜像依次尝试：下载失败或整包 SHA256 不符时换下一条线路，
+     * 按清单给出的主地址与备用镜像依次尝试：下载失败或整包 SHA256 不符时换下一条线路；
+     * 如果系统下载器全部失败，再用 RN fetch（与检查更新同一网络栈）拉一次作兜底。
      * 全部线路都失败才按网络错误上报；下载成功后的校验 / 安装错误原样抛出，不再误报成网络错误。
      */
     async downloadAndApply(manifest: UpdateManifest): Promise<HotUpdateStatus> {
@@ -227,7 +289,10 @@ export class HotUpdate {
             throw new HotUpdateError('incompatible');
         }
         const urls = manifestDownloadUrls(manifest);
-        let lastError: unknown = null;
+        let networkError: unknown = null;
+        let shaMismatch = false;
+
+        // 第一轮：系统下载器（react-native-fs），每个镜像各试一次
         for (const [i, url] of urls.entries()) {
             const zipPath = `${
                 this.#deps.cachesDir
@@ -236,33 +301,78 @@ export class HotUpdate {
             try {
                 code = await this.#deps.download(url, zipPath);
             } catch (e) {
-                lastError = e;
+                networkError = e;
                 await this.cleanup(zipPath);
                 continue;
             }
             if (code < 200 || code >= 300) {
-                lastError = new HotUpdateError('network', `HTTP ${code}`);
+                networkError = new HotUpdateError('network', `HTTP ${code}`);
                 await this.cleanup(zipPath);
                 continue;
             }
-            let actual: string | null = null;
-            try {
-                actual = await this.#deps.hash(zipPath, 'sha256');
-            } catch {
-                actual = null;
+            const verdict = await this.zipHashVerdict(zipPath, manifest.sha256);
+            if (verdict === 'ok') {
+                return await this.applyPatchFile(zipPath);
             }
-            if (
-                !actual ||
-                actual.toLowerCase() !== manifest.sha256.toLowerCase()
-            ) {
-                // 拿到的是错误页或镜像内容不一致，换下一条线路再试
-                lastError = new HotUpdateError('sha256');
-                await this.cleanup(zipPath);
-                continue;
+            if (verdict === 'mismatch') {
+                shaMismatch = true;
+            } else {
+                networkError = new HotUpdateError('network', 'read failed');
             }
-            return await this.applyPatchFile(zipPath);
+            await this.cleanup(zipPath);
         }
-        throw this.wrap(lastError, 'network');
+
+        // 第二轮兜底：用 RN fetch 下载（某些网络/系统下载器被拦截时 fetch 仍可用）
+        for (const [i, url] of urls.entries()) {
+            const zipPath = `${
+                this.#deps.cachesDir
+            }/hotupdate-fetch-${Date.now()}-${i}.mfpatch`;
+            try {
+                const buffer = await this.#deps.fetchBinary(url);
+                const base64 = bytesToBase64(new Uint8Array(buffer));
+                await this.#deps.writeFile(zipPath, base64, 'base64');
+            } catch (e) {
+                networkError = e;
+                await this.cleanup(zipPath);
+                continue;
+            }
+            const verdict = await this.zipHashVerdict(zipPath, manifest.sha256);
+            if (verdict === 'ok') {
+                return await this.applyPatchFile(zipPath);
+            }
+            if (verdict === 'mismatch') {
+                shaMismatch = true;
+            } else {
+                networkError = new HotUpdateError('network', 'read failed');
+            }
+            await this.cleanup(zipPath);
+        }
+
+        if (networkError) {
+            throw this.wrap(networkError, 'network');
+        }
+        if (shaMismatch) {
+            throw new HotUpdateError('sha256');
+        }
+        throw new HotUpdateError('network', 'no download url');
+    }
+
+    /** 校验下载到本地的整包 SHA256：ok 通过、mismatch 内容不符、error 无法读取 */
+    async zipHashVerdict(
+        zipPath: string,
+        expectedSha256: string,
+    ): Promise<'ok' | 'mismatch' | 'error'> {
+        try {
+            const actual = await this.#deps.hash(zipPath, 'sha256');
+            if (!actual) {
+                return 'mismatch';
+            }
+            return actual.toLowerCase() === expectedSha256.toLowerCase()
+                ? 'ok'
+                : 'mismatch';
+        } catch {
+            return 'error';
+        }
     }
 
     /** 从系统文件选择器导入本地 .mfpatch 补丁包 */

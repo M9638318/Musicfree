@@ -1,11 +1,11 @@
 {
-  "version": "js-1.0.9.3",
+  "version": "js-1.0.9.4",
   "minHostVersion": "host-1",
-  "sha256": "f59ea5420bd208ad340391237c2e87467436150b17d540632972705112d23024",
-  "url": "https://raw.githubusercontent.com/M9638318/Musicfree/main/patches/MusicFree-js-1.0.9.3.mfpatch",
+  "sha256": "c44ed645abe934ac435b6ffe8a791c9a2c9495c50594a583e4b43a905208ea60",
+  "url": "https://raw.githubusercontent.com/M9638318/Musicfree/main/patches/MusicFree-js-1.0.9.4.mfpatch",
   "urls": [
-    "https://github.com/M9638318/Musicfree/releases/download/js-patch-1.0.9.3/MusicFree-js-1.0.9.3.mfpatch",
-    "https://cdn.jsdelivr.net/gh/M9638318/Musicfree@main/patches/MusicFree-js-1.0.9.3.mfpatch"
+    "https://github.com/M9638318/Musicfree/releases/download/js-patch-1.0.9.4/MusicFree-js-1.0.9.4.mfpatch",
+    "https://cdn.jsdelivr.net/gh/M9638318/Musicfree@main/patches/MusicFree-js-1.0.9.4.mfpatch"
   ],
-  "notes": "修复在线下载补丁报网络错误：补丁改走多线路（raw / GitHub Release / jsDelivr）自动回退，放宽下载超时并修正错误分类；检查更新同样支持镜像回退"
+  "notes": "修复第二次检查更新或下载补丁报网络错误：清单请求去掉随机查询参数并支持同镜像重试，系统下载器失败后用 fetch 兜底，防止旧镜像清单提示降级，错误提示附带原因"
 }

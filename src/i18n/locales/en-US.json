@@ -278,6 +278,7 @@
         "restart": "Restart now",
         "unsupported": "Incremental updates are not supported on this platform",
         "network": "Network error, please try again later",
+        "networkDetail": "Network error: {detail}",
         "format": "Invalid patch file format",
         "incompatible": "This patch requires a newer full APK first",
         "sha256": "Checksum mismatch; the file may be corrupted or tampered with",

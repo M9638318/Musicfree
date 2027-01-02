@@ -194,4 +194,18 @@ describe('HotUpdatePanel', () => {
             type: 'error',
         });
     });
+
+    it('网络错误时附带具体原因，便于排查', async () => {
+        mockCheckOnline.mockRejectedValueOnce(
+            new HotUpdateError('network', 'HTTP 429'),
+        );
+        const r = render();
+        await act(async () => {
+            pressButton(r, 'hotUpdate.check');
+        });
+        expect(mockShowToast).toHaveBeenCalledWith(
+            'hotUpdate.networkDetail{"detail":"HTTP 429"}',
+            { type: 'error' },
+        );
+    });
 });

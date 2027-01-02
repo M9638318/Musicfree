@@ -29,6 +29,19 @@ function useErrorMessage() {
         (e: unknown) => {
             const code: HotUpdateErrorCode =
                 e instanceof HotUpdateError ? e.code : 'install';
+            const detail =
+                e instanceof Error && e.message && e.message !== code
+                    ? e.message
+                    : '';
+            if (code === 'network' && detail) {
+                showToast(
+                    t('hotUpdate.networkDetail', {
+                        detail: detail.slice(0, 60),
+                    }),
+                    { type: 'error' },
+                );
+                return;
+            }
             showToast(t(`hotUpdate.${code}`), { type: 'error' });
         },
         [t],

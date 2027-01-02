@@ -19,6 +19,8 @@ jest.mock('@/native/hotUpdate', () => ({
 }));
 
 import {
+    bytesToBase64,
+    comparePatchVersion,
     HOT_UPDATE_MANIFEST_URLS,
     HotUpdate,
     HotUpdateError,
@@ -90,6 +92,8 @@ function makeDeps(overrides?: Partial<HotUpdateDeps>) {
         mkdir: jest.fn(async () => {}),
         unlink: jest.fn(async () => {}),
         fetchJson: jest.fn(async () => ONLINE_MANIFEST),
+        fetchBinary: jest.fn(async () => new ArrayBuffer(0)),
+        writeFile: jest.fn(async () => {}),
         cachesDir: '/cache',
         ...overrides,
     };
@@ -157,6 +161,29 @@ describe('协议校验', () => {
         ]);
     });
 
+    it('补丁版本按数字段比较，能识别升级与降级', () => {
+        expect(comparePatchVersion('js-1.0.9.3', 'js-1.0.9.2')).toBeGreaterThan(
+            0,
+        );
+        expect(comparePatchVersion('js-1.0.9.3', 'js-1.0.9.3')).toBe(0);
+        expect(comparePatchVersion('js-1.0.9.3', 'js-1.0.10')).toBeLessThan(0);
+        expect(
+            comparePatchVersion('js-1.0.10.0', 'js-1.0.9.9'),
+        ).toBeGreaterThan(0);
+        expect(comparePatchVersion('js-1.0.9.3', 'js-1.0.9.3.1')).toBeLessThan(
+            0,
+        );
+    });
+
+    it('字节数组转 Base64 覆盖 1/2/3 字节对齐与空输入', () => {
+        expect(bytesToBase64(new Uint8Array([]))).toBe('');
+        expect(bytesToBase64(new Uint8Array([104, 105]))).toBe('aGk=');
+        expect(bytesToBase64(new Uint8Array([104, 101, 108, 108, 111]))).toBe(
+            'aGVsbG8=',
+        );
+        expect(bytesToBase64(new Uint8Array([0, 255, 128]))).toBe('AP+A');
+    });
+
     it('剥离 file:// URI', () => {
         expect(stripFileUri('file:///cache/a%20b.mfpatch')).toBe(
             '/cache/a b.mfpatch',
@@ -222,7 +249,7 @@ describe('在线检查', () => {
         });
     });
 
-    it('清单首选地址失败时自动改用镜像地址', async () => {
+    it('清单请求使用固定地址（不带查询参数），瞬时失败会先同一地址重试', async () => {
         const seen: string[] = [];
         const hu = new HotUpdate(
             makeDeps({
@@ -237,9 +264,50 @@ describe('在线检查', () => {
         );
         const found = await hu.checkOnline();
         expect(found?.version).toBe('js-1.0.8.1');
-        expect(seen).toHaveLength(2);
-        expect(seen[0]).toContain(HOT_UPDATE_MANIFEST_URLS[0]);
-        expect(seen[1]).toContain(HOT_UPDATE_MANIFEST_URLS[1]);
+        expect(seen).toEqual([
+            HOT_UPDATE_MANIFEST_URLS[0],
+            HOT_UPDATE_MANIFEST_URLS[0],
+        ]);
+    });
+
+    it('清单首选地址连续失败时自动改用镜像地址', async () => {
+        const seen: string[] = [];
+        const hu = new HotUpdate(
+            makeDeps({
+                fetchJson: async url => {
+                    seen.push(url);
+                    if (url === HOT_UPDATE_MANIFEST_URLS[0]) {
+                        throw new Error('offline');
+                    }
+                    return ONLINE_MANIFEST;
+                },
+            }),
+        );
+        const found = await hu.checkOnline();
+        expect(found?.version).toBe('js-1.0.8.1');
+        expect(seen).toEqual([
+            HOT_UPDATE_MANIFEST_URLS[0],
+            HOT_UPDATE_MANIFEST_URLS[0],
+            HOT_UPDATE_MANIFEST_URLS[1],
+        ]);
+    });
+
+    it('镜像返回旧清单或本机已装更新版本时返回 null，不提示降级', async () => {
+        const deps = makeDeps({
+            native: {
+                ...makeDeps().native,
+                getStatus: async () =>
+                    JSON.stringify({
+                        hostVersion: 'host-1',
+                        activeVersion: 'js-1.0.10',
+                        activeSha256: BUNDLE_SHA,
+                        usingPatch: true,
+                    }),
+            },
+        });
+        const hu = new HotUpdate(deps);
+        expect(await hu.checkOnline()).toBeNull();
+        expect(getDefaultStore().get(hotUpdateAvailableAtom)).toBeNull();
     });
 });
 
@@ -356,6 +424,26 @@ describe('补丁安装与回滚', () => {
         expect(calls2).toEqual([ONLINE_MANIFEST.url, mirror]);
     });
 
+    it('系统下载器全部失败时用 fetch 兜底下载并安装', async () => {
+        const mirror = 'https://mirror.example.com/patch.mfpatch';
+        const manifest = { ...ONLINE_MANIFEST, urls: [mirror] };
+        const deps = makeDeps({
+            download: jest.fn(async () => {
+                throw new Error('timeout');
+            }),
+            fetchBinary: jest.fn(async () => new Uint8Array([104, 105]).buffer),
+        });
+        const status = await new HotUpdate(deps).downloadAndApply(manifest);
+        expect(status.activeVersion).toBe('js-1.0.8.1');
+        expect(deps.fetchBinary).toHaveBeenCalledTimes(1);
+        expect(deps.writeFile).toHaveBeenCalledWith(
+            expect.stringContaining('.mfpatch'),
+            'aGk=',
+            'base64',
+        );
+        expect(deps.native.install).toHaveBeenCalledTimes(1);
+    });
+
     it('所有线路都下载失败报 network；全部校验不过报 sha256；安装失败不误报 network', async () => {
         const manifest = {
             ...ONLINE_MANIFEST,
@@ -364,6 +452,9 @@ describe('补丁安装与回滚', () => {
         const offline = new HotUpdate(
             makeDeps({
                 download: jest.fn(async () => {
+                    throw new Error('timeout');
+                }),
+                fetchBinary: jest.fn(async () => {
                     throw new Error('timeout');
                 }),
             }),
