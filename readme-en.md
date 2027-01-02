@@ -38,6 +38,7 @@ This repository is based on upstream MusicFree, a free, plugin-based, customizab
 - **Auto-translate foreign lyrics**: when a plugin provides no translation, lyrics are translated into Simplified Chinese and cached locally; existing translations are shown by default and can be switched in the lyrics view.
 - **Auto-switch from trial clips**: if measured playback duration is much shorter than the nominal duration, the player looks for a full version from another enabled plugin and notifies you; happens once per song and does not affect local music.
 - **Sound effect fallback (system equalizer)**: upstream's in-house audio effect engine (equalizer / effects / effect packs) is a closed-source component enabled only in officially signed builds. On non-official builds, opening sound effects automatically switches to the **Android system equalizer** (on/off, device presets, manual bands; depends on device support); if the device has none, the unavailable notice is shown and music plays without effects.
+- **LAN multi-device sync playback**: multiple Android devices running this fork on the same Wi-Fi can follow one master that controls playback, position and media volume; any follower can be promoted to master from the master's panel. Entry: **Now Playing → top-right `⋮` → LAN sync playback**. Each device decodes with its own plugins and aligns to a shared clock (roughly 100-300 ms drift depending on network and Bluetooth latency).
 - **Self-contained builds**: TagLib and utfcpp sources are vendored, so no submodule init is needed. GitHub Actions signs release builds with the bundled `android/app/debug.keystore`, so they can be installed over older builds with the same signature.
 - **Windows desktop app**: under [`windows-desktop/`](./windows-desktop), based on upstream MusicFreeDesktop, with the same enhancements as the Android fork: TXT playlist import (drag & drop, encoding detection, multi-plugin background matching, resumable progress, candidate selection, local playlist creation), auto-switch from trial clips, auto-translation of foreign lyrics (Youdao / Tencent first, optional Baidu Translate AppID/key and DeepL key as fallbacks) and automatic cross-plugin lyric search when lyrics are missing. Matching switches and descriptions are added in Settings; the existing audio effects system is untouched.
 - Everything else (playback, lyrics, themes, local music, backup & restore, etc.) matches upstream. See [changelog.md](./changelog.md) and [Releases](https://github.com/M9638318/Musicfree/releases) for this fork's additions.
@@ -54,6 +55,17 @@ This repository is based on upstream MusicFree, a free, plugin-based, customizab
 - **Adaptive layouts**: phones in portrait and landscape, tablets, foldables and wide in-car screens each get tailored layouts (split collection pages, side-by-side cover and lyrics, and more).
 - **Backup & restore**: export to the device or WebDAV and choose what to include. Preview a backup before restoring. When restoring playlists or starred playlists, choose whether to append or replace.
 - **Privacy**: app data is stored on your device by default. If you choose to upload to WebDAV, the selected backup contents are uploaded. The app collects no personal information.
+
+## LAN sync playback
+
+With multiple Android phones running this fork on the same Wi-Fi:
+
+1. On the master, open **Now Playing → top-right `⋮` → LAN sync playback** and choose **Set as master**.
+2. On the other phones, open the same panel and choose **Set as follower**.
+3. Song changes, play/pause, seeking and media volume changes on the master are mirrored by all followers.
+4. To switch master, tap **Make master** next to a follower in the master's panel, or choose **Set as master** on the target device.
+
+Playback is aligned to a shared clock while each device decodes with its own plugins (not sample-identical streaming), so expect roughly 100-300 ms drift. Use the same enabled plugins on every device and disable battery restrictions if you want reliable background following.
 
 ## TXT playlist import
 

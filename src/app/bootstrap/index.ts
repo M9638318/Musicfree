@@ -9,6 +9,7 @@ import { cast } from '@/core/cast';
 import { download, downloadFileNameOf } from '@/core/download';
 import { floatingLyric } from '@/core/floatingLyric';
 import { history } from '@/core/history';
+import { lanSync } from '@/core/lanSync';
 import { localMusic, migrateLegacyDownloads } from '@/core/localMusic';
 import { lyric } from '@/core/lyric';
 import { mediaLibrary } from '@/core/mediaLibrary';
@@ -150,6 +151,7 @@ export async function bootstrap(): Promise<void> {
     // 首份快照即是恢复后的队列。投放只镜像原生状态，不依赖播放器。均 Android-only，内部按平台守卫；互不牵连
     for (const start of [
         () => sessionLyric.setup(),
+        () => lanSync.setup(),
         () => mediaLibrary.setup(),
         () => {
             cast.setup();

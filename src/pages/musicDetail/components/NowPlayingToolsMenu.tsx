@@ -14,6 +14,7 @@ import { StyleSheet, View } from 'react-native';
 import { IconButton } from '@/components/ui/IconButton';
 import { cast, useCastState } from '@/core/cast';
 import { config, useConfig } from '@/core/config';
+import { lanSync, useLanSyncRole } from '@/core/lanSync';
 import { useLyric } from '@/core/lyric';
 import { player } from '@/core/player';
 import { space } from '@/design';
@@ -24,6 +25,7 @@ import { useAudioEffectSummary } from '@/widgets/hooks/useAudioEffectSummary';
 import { useOpenAudioEffect } from '@/widgets/hooks/useOpenAudioEffect';
 import { showActionSheetPanel } from '@/widgets/overlays/ActionSheetPanel';
 import { showCastDevicePanel } from '@/widgets/overlays/CastDevicePanel';
+import { showLanSyncPanel } from '@/widgets/overlays/LanSyncPanel';
 import { showLyricFontSizePanel } from '@/widgets/overlays/LyricFontSizePanel';
 import { showLyricOffsetPanel } from '@/widgets/overlays/LyricOffsetPanel';
 import { showLyricSearchPanel } from '@/widgets/overlays/LyricSearchPanel';
@@ -69,6 +71,7 @@ export const NowPlayingToolsMenu = memo(function NowPlayingToolsMenuBase() {
         supportsComment,
     } = useNowPlayingSongTools();
     const { hasTranslation, hasRomanization, timed } = useLyric();
+    const lanSyncRole = useLanSyncRole();
     const showTranslation = useConfig('lyric.showTranslation') ?? false;
     const showRomanization = useConfig('lyric.showRomanization') ?? false;
     const { enabled: floatingLyricEnabled, toggle: toggleFloatingLyric } =
@@ -221,6 +224,19 @@ export const NowPlayingToolsMenu = memo(function NowPlayingToolsMenuBase() {
                 onPress: () => showCastDevicePanel(),
             });
         }
+        if (lanSync.available) {
+            items.push({
+                icon: 'smartphone',
+                label: t('lanSyncPanel.entry'),
+                value:
+                    lanSyncRole === 'master'
+                        ? t('lanSyncPanel.roleMaster')
+                        : lanSyncRole === 'slave'
+                        ? t('lanSyncPanel.roleSlave')
+                        : undefined,
+                onPress: () => showLanSyncPanel(),
+            });
+        }
         items.push({
             separatorBefore: true,
             icon: 'ellipsis-vertical',
@@ -261,6 +277,7 @@ export const NowPlayingToolsMenu = memo(function NowPlayingToolsMenuBase() {
         openAudioEffect,
         audioEffectSummary,
         castingTo,
+        lanSyncRole,
     ]);
 
     return (

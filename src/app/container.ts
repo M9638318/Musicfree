@@ -18,6 +18,7 @@ import { Download, provideDownload } from '@/core/download';
 import { ErrorLog, provideErrorLog } from '@/core/errorLog';
 import { FloatingLyric, provideFloatingLyric } from '@/core/floatingLyric';
 import { History, provideHistory } from '@/core/history';
+import { provideLanSync } from '@/core/lanSync';
 import { LocalMusic, provideLocalMusic } from '@/core/localMusic';
 import { Lyric, provideLyric } from '@/core/lyric';
 import { MediaLibrary, provideMediaLibrary } from '@/core/mediaLibrary';
@@ -129,6 +130,9 @@ export function assembleContainer(): void {
 
     // —— 投放：config 记上次设备；播放链路在原生，不依赖 player ——
     provideCast(new Cast({ config }));
+
+    // —— 局域网多设备同步：主设备广播时钟/播放/音量，从设备对齐各自解码的播放 ——
+    provideLanSync({ config, player });
 
     // —— 定时关闭：到点调 player 停止；config 存两项偏好（倒计时本身不持久化）——
     const sleepTimer = new SleepTimer({ player, config });

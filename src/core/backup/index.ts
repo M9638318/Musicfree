@@ -192,10 +192,14 @@ function backupFileName(at: Date): string {
  * - `webdav.*`：凭据不入备份是协议红线
  * - `basic.downloadPath`：设备本地路径，换机后未必存在，恢复过去只会把下载指向一个不存在的目录
  * - `cast.*`：记的是这台手机所在局域网里的设备
+ * - `lanSync.role`：设备在本局域网同步组里的主次角色，换机恢复不应改变身份
  */
 const SETTINGS_WHITELIST: readonly Exclude<
     ConfigKey,
-    `webdav.${string}` | 'basic.downloadPath' | `cast.${string}`
+    | `webdav.${string}`
+    | 'basic.downloadPath'
+    | `cast.${string}`
+    | 'lanSync.role'
 >[] = [
     'basic.autoUpdatePlugin',
     'basic.notCheckPluginVersion',

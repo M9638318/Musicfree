@@ -182,6 +182,10 @@ export interface ConfigSchema {
         format: 'flac' | 'wav' | 'l16' | null;
     } | null;
 
+    // —— 局域网多设备同步（设备绑定，不进备份）——
+    /** 本设备在同步组里的角色：off 未启用 / master 主发起方 / slave 跟随方 */
+    'lanSync.role': 'off' | 'master' | 'slave';
+
     // —— WebDAV 备份（键名沿用 legacy，升级用户设置直接对上）——
     // 凭据不入备份文件（协议约定），故这三项永不进 core/backup 的 settings 白名单
     /** 服务器地址，含 scheme 与可选子路径 */
@@ -274,7 +278,12 @@ export const configDefaults: Partial<ConfigSchema> = {
     // lastCustomMinutes 不列默认 → 未用过自定义时读回 undefined，面板不显示「上次」
     'sleepTimer.waitForCurrentEnd': true,
     'cast.lastDevice': null,
+    'lanSync.role': 'off',
 };
+
+function isLanSyncRole(value: unknown): value is ConfigSchema['lanSync.role'] {
+    return value === 'off' || value === 'master' || value === 'slave';
+}
 
 function isCastLastDevice(
     value: unknown,
@@ -423,6 +432,7 @@ export const configRules = {
     'sleepTimer.waitForCurrentEnd': isBoolean,
     'sleepTimer.lastCustomMinutes': integerInRange(1, 720),
     'cast.lastDevice': isCastLastDevice,
+    'lanSync.role': isLanSyncRole,
     // 凭据只求「是字符串」：URL 形态由连接时的真实请求判定，用户名密码本就无从校验
     'webdav.url': isNonEmptyString,
     'webdav.username': isString,

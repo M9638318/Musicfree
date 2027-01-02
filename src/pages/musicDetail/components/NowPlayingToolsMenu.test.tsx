@@ -42,6 +42,13 @@ jest.mock('@/core/cast', () => ({
 jest.mock('@/widgets/overlays/CastDevicePanel', () => ({
     showCastDevicePanel: jest.fn(),
 }));
+jest.mock('@/core/lanSync', () => ({
+    lanSync: { available: false },
+    useLanSyncRole: () => 'off',
+}));
+jest.mock('@/widgets/overlays/LanSyncPanel', () => ({
+    showLanSyncPanel: jest.fn(),
+}));
 jest.mock('@/core/lyric', () => ({ useLyric: () => mockLyric }));
 jest.mock('@/core/player', () => ({
     player: { getCurrentMusic: () => null },
