@@ -63,9 +63,10 @@ if (!hostMatch) {
     throw new Error('无法从 HotUpdateStorage.kt 读取 HOST_VERSION');
 }
 const minHostVersion = hostMatch[1];
+const tagVersion = version.replace(/^js-/, '');
 const releaseUrl =
     arg('release-url', '') ||
-    `https://github.com/M9638318/Musicfree/releases/download/js-patch-${version}/MusicFree-${version}.mfpatch`;
+    `https://github.com/M9638318/Musicfree/releases/download/js-patch-${tagVersion}/MusicFree-${version}.mfpatch`;
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mf-patch-'));
 const plain = path.join(tmp, 'plain.jsbundle');
@@ -143,5 +144,5 @@ console.log(`  补丁 SHA256: ${patchSha}`);
 console.log(`  bundle SHA256: ${bundleSha}`);
 console.log(`  ${onlinePath}`);
 console.log(
-    `\n发布步骤：将 ${patchName} 上传到 Release 的 js-patch-${version} 标签，再把 hot-update.json 覆盖到仓库根目录。`,
+    `\n发布步骤：将 ${patchName} 上传到 Release 的 js-patch-${tagVersion} 标签，再把 hot-update.json 覆盖到仓库根目录。`,
 );

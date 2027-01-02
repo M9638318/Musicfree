@@ -1,0 +1,7 @@
+{
+  "version": "js-1.0.8.1",
+  "minHostVersion": "host-1",
+  "sha256": "500f71f7b2ae5c33a56c3f33988e91b620706ea4df85b35dacb084d8ee33ac59",
+  "url": "https://github.com/M9638318/Musicfree/releases/download/js-patch-1.0.8.1/MusicFree-js-1.0.8.1.mfpatch",
+  "notes": "增量更新面板显示当前为补丁运行（首个免重装补丁，验证在线/本地导入链路）"
+}
