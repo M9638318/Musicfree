@@ -20,6 +20,7 @@ import java.net.MulticastSocket
 import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.SocketTimeoutException
 import java.nio.charset.StandardCharsets
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -122,7 +123,6 @@ internal object LanSyncTransport {
                 broadcast = true
                 networkInterface = lanNetwork()?.let { runCatching { NetworkInterface.getByName(lanInterfaceName(it)) }.getOrNull() }
                 bind(InetSocketAddress(UDP_PORT))
-                lanNetwork()?.let { if (Build.VERSION.SDK_INT >= 21) network = it }
                 runCatching { joinGroup(InetAddress.getByName(MULTICAST_ADDR)) }
             }
         }.getOrNull()
@@ -137,7 +137,7 @@ internal object LanSyncTransport {
         lanAvailable = lanNetwork() != null
         listener?.onLanChange(lanAvailable)
 
-        val pool = Executors.newFixedThreadPool(6) { r -> Thread(r, "musicfree-lan-sync").apply { isDaemon = true } }
+        val pool = Executors.newScheduledThreadPool(6) { r -> Thread(r, "musicfree-lan-sync").apply { isDaemon = true } }
         scheduler = pool
         pool.execute { acceptLoop(server) }
         pool.execute { udpLoop(udp) }
@@ -486,9 +486,9 @@ internal object LanSyncTransport {
     }
 
     private fun releaseLocks() {
-        listOf(multicastLock, wifiLock, wakeLock).forEach { lock ->
-            runCatching { if (lock?.isHeld == true) lock.release() }
-        }
+        runCatching { multicastLock?.let { if (it.isHeld) it.release() } }
+        runCatching { wifiLock?.let { if (it.isHeld) it.release() } }
+        runCatching { wakeLock?.let { if (it.isHeld) it.release() } }
         multicastLock = null
         wifiLock = null
         wakeLock = null
