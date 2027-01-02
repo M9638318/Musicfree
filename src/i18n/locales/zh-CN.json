@@ -283,36 +283,42 @@
         "install": "安装失败，已保留原版本",
         "canceled": "已取消",
         "patchNote": "当前运行的是增量补丁，无需重装 APK 即可生效。"
-},
+    },
     "lanSyncPanel": {
-    "entry": "局域网同步播放",
-    "title": "局域网同步播放",
-    "hint": "同一 Wi-Fi 下的多台设备安装本版后，由主设备统一控制播放与音量，其余设备同步跟随。",
-    "roleTitle": "本机角色",
-    "roleOff": "关闭",
-    "roleMaster": "设为主设备",
-    "roleSlave": "设为从设备",
-    "statusOff": "未启用；选择角色后开始发现局域网设备",
-    "starting": "正在启动局域网同步…",
-    "error": "启动失败，请确认已连接 Wi-Fi 后重试",
-    "statusMaster": "主设备 · 已连接 {count} 台从设备",
-    "statusSlave": "从设备 · 跟随「{name}」",
-    "waitingMaster": "等待主设备",
-    "localName": "本机：{name}",
-    "drift": "同步偏差约 {ms} ms",
-    "volumeHint": "主设备调节媒体音量时，从设备会按比例同步。",
-    "devicesTitle": "局域网设备",
-    "noPeers": "暂未发现其它设备",
-    "noPeersHint": "在其它手机上也打开本面板并任选一个角色，设备会互相发现",
-    "masterTag": "主设备",
-    "slaveTag": "从设备",
-    "offTag": "未启用",
-    "promote": "改为主设备",
-    "promoted": "已将对方设为主设备",
-    "promoteFailed": "角色切换失败，请重试",
-    "noLan": "未连接到 Wi-Fi 或以太网，无法同步",
-    "requirements": "各设备需安装同一版本并启用相同插件；同步误差约 100～300 毫秒（受网络与蓝牙耳机延迟影响）。"
-},
+        "entry": "局域网同步播放",
+        "title": "局域网同步播放",
+        "hint": "同一 Wi-Fi 下的多台设备安装本版后，由主设备统一控制播放与音量，其余设备同步跟随。",
+        "roleTitle": "本机角色",
+        "roleOff": "关闭",
+        "roleMaster": "设为主设备",
+        "roleSlave": "设为从设备",
+        "statusOff": "未启用；选择角色后开始发现局域网设备",
+        "starting": "正在启动局域网同步…",
+        "error": "启动失败，请确认已连接 Wi-Fi 后重试",
+        "statusMaster": "主设备 · 已连接 {count} 台从设备",
+        "statusSlave": "从设备 · 跟随「{name}」",
+        "waitingMaster": "等待主设备",
+        "localName": "本机：{name}",
+        "drift": "同步偏差约 {ms} ms",
+        "clockSyncing": "正在校准设备时钟…",
+        "clockSynced": "设备时钟已对齐（本机与主设备时差 {offset} ms）",
+        "volumeHint": "主设备调节媒体音量时，从设备会按比例同步。",
+        "devicesTitle": "局域网设备",
+        "noPeers": "暂未发现其它设备",
+        "noPeersHint": "在其它手机上也打开本面板并任选一个角色，设备会互相发现",
+        "masterTag": "主设备",
+        "slaveTag": "从设备",
+        "offTag": "未启用",
+        "promote": "改为主设备",
+        "promoted": "已将对方设为主设备",
+        "promoteFailed": "角色切换失败，请重试",
+        "noLan": "未连接到 Wi-Fi 或以太网，无法同步",
+        "requirements": "各设备需安装同一版本并启用相同插件；同步误差约 100～300 毫秒（受网络与蓝牙耳机延迟影响）。",
+        "quickTitle": "局域网同步",
+        "quickMasterSet": "已设为主设备，去挑一首歌开始同步播放吧",
+        "quickSlaveSet": "已设为从设备，等待主设备连接后同步播放",
+        "quickFailed": "切换失败，请确认已连接 Wi-Fi 后重试"
+    },
     "editLyric": {
         "title": "编辑歌词",
         "lyricTab": "正文",
@@ -326,11 +332,21 @@
         "restoreDefault": "恢复默认歌词",
         "statusEmpty": "未输入歌词",
         "statusWillRestore": "清空并保存将恢复默认歌词",
-        "statusTimed": { "other": "{count} 行 · 有时间轴" },
-        "statusPlain": { "other": "{count} 行 · 纯文本，不会随播放滚动" },
-        "statusMaxLength": { "other": "{count} 行 · 已达长度上限" },
-        "statusTranslationTimed": { "other": "译文 {count} 行 · 按时间戳对齐" },
-        "statusTranslationByLine": { "other": "译文 {count} 行 · 按行号对齐" },
+        "statusTimed": {
+            "other": "{count} 行 · 有时间轴"
+        },
+        "statusPlain": {
+            "other": "{count} 行 · 纯文本，不会随播放滚动"
+        },
+        "statusMaxLength": {
+            "other": "{count} 行 · 已达长度上限"
+        },
+        "statusTranslationTimed": {
+            "other": "译文 {count} 行 · 按时间戳对齐"
+        },
+        "statusTranslationByLine": {
+            "other": "译文 {count} 行 · 按行号对齐"
+        },
         "statusTranslationMismatch": {
             "other": "译文 {count} 行、正文 {total} 行，行数不一致可能错位"
         },
@@ -419,7 +435,7 @@
     },
     "audioEffect": {
         "unavailable": {
-        "unsupported": "此设备不支持音效",
+            "unsupported": "此设备不支持音效",
             "unlicensed": "当前安装包不支持音效",
             "unlicensedHint": "此安装包非官方签名，且设备未提供系统均衡器；可安装官方版本使用音效",
             "missing": "音效组件缺失，暂时无法使用",
@@ -592,8 +608,12 @@
         "title": "定时关闭",
         "subtitle": "选择时长，到点自动停止播放",
         "off": "不开启",
-        "minutes": { "other": "{count} 分钟" },
-        "hours": { "other": "{count} 小时" },
+        "minutes": {
+            "other": "{count} 分钟"
+        },
+        "hours": {
+            "other": "{count} 小时"
+        },
         "hoursMinutes": "{hours} 小时 {minutes} 分钟",
         "custom": "自定义…",
         "lastCustom": "上次 {duration}",
@@ -616,7 +636,9 @@
         "title": "添加到歌单",
         "createNew": "新建歌单",
         "playlistName": "歌单名称",
-        "added": { "other": "已加入 {count} 首" },
+        "added": {
+            "other": "已加入 {count} 首"
+        },
         "addedPartial": {
             "other": "已加入 {count} 首，已跳过信息不完整的歌曲"
         },
@@ -629,7 +651,9 @@
         "title": "选择分类",
         "pinned": "精选",
         "all": "全部",
-        "a11y": { "tag": "分类，{title}" }
+        "a11y": {
+            "tag": "分类，{title}"
+        }
     },
     "musicCollectionDetail": {
         "addToPlaylist": "添加到歌单",
@@ -660,7 +684,9 @@
         },
         "empty": "这里还没有歌曲",
         "enqueuedNext": "所选歌曲将接着播放",
-        "downloadEnqueued": { "other": "{count} 首歌曲已加入下载队列" },
+        "downloadEnqueued": {
+            "other": "{count} 首歌曲已加入下载队列"
+        },
         "downloadPartlyEnqueued": {
             "other": "{count} 首歌曲已加入下载队列，其余歌曲未能加入"
         },
@@ -968,18 +994,18 @@
             "missing": "未找到 / 不可播放"
         },
         "noCandidate": "没有找到可播放的候选歌曲",
-    "addMatched": "添加 {count} 首到歌单",
-    "retryMatching": "重新匹配",
-    "howToGetTxt": "从 GoMusic 导出 TXT 歌单",
-    "formatHint": "没有 TXT 歌单？打开 GoMusic · 歌单导出（music.unmeta.cn），粘贴公开歌单链接或酷狗码，选择「歌名 - 歌手」或「歌手 - 歌名」格式并下载 TXT，再回到这里导入。也支持仅歌名、Tab/竖线/斜线/逗号分列与「歌名：… 歌手：…」行。",
-    "orderTitle": "选择每行顺序",
-    "orderTitleFirst": "歌名 - 歌手",
-    "orderArtistFirst": "歌手 - 歌名",
-    "orderButton": "行顺序：{order}",
-    "orderShort": "行顺序",
-    "orderChanged": "已切换行顺序，请重新选择 TXT 文件",
-    "openLinkFailed": "无法打开浏览器，请手动访问 music.unmeta.cn"
-  },
+        "addMatched": "添加 {count} 首到歌单",
+        "retryMatching": "重新匹配",
+        "howToGetTxt": "从 GoMusic 导出 TXT 歌单",
+        "formatHint": "没有 TXT 歌单？打开 GoMusic · 歌单导出（music.unmeta.cn），粘贴公开歌单链接或酷狗码，选择「歌名 - 歌手」或「歌手 - 歌名」格式并下载 TXT，再回到这里导入。也支持仅歌名、Tab/竖线/斜线/逗号分列与「歌名：… 歌手：…」行。",
+        "orderTitle": "选择每行顺序",
+        "orderTitleFirst": "歌名 - 歌手",
+        "orderArtistFirst": "歌手 - 歌名",
+        "orderButton": "行顺序：{order}",
+        "orderShort": "行顺序",
+        "orderChanged": "已切换行顺序，请重新选择 TXT 文件",
+        "openLinkFailed": "无法打开浏览器，请手动访问 music.unmeta.cn"
+    },
     "history": {
         "title": "最近播放",
         "clear": "清空",
@@ -1061,13 +1087,19 @@
             "title": "扫描设备中的音乐",
             "description": "开始后会按照当前扫描范围查找可播放的音频。你可以随时取消。",
             "start": "开始扫描",
-            "rescanCurrent": { "other": "当前 {count} 首" },
-            "a11y": { "start": "开始扫描设备中的音乐" }
+            "rescanCurrent": {
+                "other": "当前 {count} 首"
+            },
+            "a11y": {
+                "start": "开始扫描设备中的音乐"
+            }
         },
         "scan": {
             "enumerating": "正在获取文件列表…",
             "scanningTitle": "正在扫描音乐",
-            "found": { "other": "已找到 {count} 首" },
+            "found": {
+                "other": "已找到 {count} 首"
+            },
             "cancel": "取消扫描",
             "cancelConfirm": {
                 "title": "取消扫描？",
@@ -1103,7 +1135,9 @@
             }
         },
         "collections": {
-            "albumCount": { "other": "{count} 张专辑" },
+            "albumCount": {
+                "other": "{count} 张专辑"
+            },
             "a11y": {
                 "folder": "文件夹 {name}",
                 "album": "专辑 {name} · {artist}",
@@ -1301,7 +1335,9 @@
             "all": "扫描所有位置",
             "allHint": "扫描设备所有可访问位置",
             "custom": "扫描指定文件夹",
-            "customHint": { "other": "已添加 {count} 个文件夹" },
+            "customHint": {
+                "other": "已添加 {count} 个文件夹"
+            },
             "customEmptyHint": "尚未添加文件夹",
             "addDir": "添加扫描目录"
         },
@@ -1704,26 +1740,66 @@
         "counts": {
             "sep": "，",
             "nothing": "无可恢复内容",
-            "playlistsCreated": { "other": "新建 {count} 个歌单" },
-            "playlistsMerged": { "other": "合并到 {count} 个现有歌单" },
-            "musicAdded": { "other": "加入 {count} 首歌曲" },
-            "musicDuplicates": { "other": "{count} 首已存在" },
-            "musicInvalid": { "other": "{count} 首无效" },
-            "playlistsInvalid": { "other": "{count} 个歌单无效" },
-            "starredInvalid": { "other": "{count} 个收藏歌单无效" },
-            "starredAdded": { "other": "新增 {count} 个" },
-            "starredSkipped": { "other": "{count} 个已存在" },
-            "pluginsInstalled": { "other": "安装 {count} 个" },
-            "pluginsSkipped": { "other": "{count} 个已安装" },
-            "pluginsFailed": { "other": "{count} 个安装失败" },
-            "subscriptionsAdded": { "other": "新增 {count} 个订阅" },
-            "subscriptionsSkipped": { "other": "{count} 个订阅已存在" },
-            "alternativesAdded": { "other": "新增 {count} 条音源重定向" },
-            "alternativesSkipped": { "other": "{count} 条音源重定向已存在" },
-            "metaUpserted": { "other": "已恢复 {count} 条" },
-            "metaSkipped": { "other": "已跳过 {count} 条" },
-            "settingsApplied": { "other": "应用 {count} 项" },
-            "settingsSkipped": { "other": "跳过 {count} 项" }
+            "playlistsCreated": {
+                "other": "新建 {count} 个歌单"
+            },
+            "playlistsMerged": {
+                "other": "合并到 {count} 个现有歌单"
+            },
+            "musicAdded": {
+                "other": "加入 {count} 首歌曲"
+            },
+            "musicDuplicates": {
+                "other": "{count} 首已存在"
+            },
+            "musicInvalid": {
+                "other": "{count} 首无效"
+            },
+            "playlistsInvalid": {
+                "other": "{count} 个歌单无效"
+            },
+            "starredInvalid": {
+                "other": "{count} 个收藏歌单无效"
+            },
+            "starredAdded": {
+                "other": "新增 {count} 个"
+            },
+            "starredSkipped": {
+                "other": "{count} 个已存在"
+            },
+            "pluginsInstalled": {
+                "other": "安装 {count} 个"
+            },
+            "pluginsSkipped": {
+                "other": "{count} 个已安装"
+            },
+            "pluginsFailed": {
+                "other": "{count} 个安装失败"
+            },
+            "subscriptionsAdded": {
+                "other": "新增 {count} 个订阅"
+            },
+            "subscriptionsSkipped": {
+                "other": "{count} 个订阅已存在"
+            },
+            "alternativesAdded": {
+                "other": "新增 {count} 条音源重定向"
+            },
+            "alternativesSkipped": {
+                "other": "{count} 条音源重定向已存在"
+            },
+            "metaUpserted": {
+                "other": "已恢复 {count} 条"
+            },
+            "metaSkipped": {
+                "other": "已跳过 {count} 条"
+            },
+            "settingsApplied": {
+                "other": "应用 {count} 项"
+            },
+            "settingsSkipped": {
+                "other": "跳过 {count} 项"
+            }
         },
         "localMediaIgnored": {
             "other": "由于这台设备上没有对应文件，已跳过 {count} 条来自其他设备的本地歌曲记录"
@@ -1738,7 +1814,9 @@
         "toWebdav": "上传到 WebDAV",
         "content": "备份内容",
         "contentAll": "全部内容",
-        "contentSome": { "other": "已选 {count} 类" }
+        "contentSome": {
+            "other": "已选 {count} 类"
+        }
     },
     "backupContentPanel": {
         "title": "备份内容",
@@ -1778,13 +1856,27 @@
         "content": {
             "sep": " · ",
             "emptySection": "没有内容",
-            "playlists": { "other": "{count} 个歌单" },
-            "starredPlaylists": { "other": "{count} 个收藏歌单" },
-            "plugins": { "other": "{count} 个插件" },
-            "subscriptions": { "other": "{count} 个订阅" },
-            "alternatives": { "other": "{count} 条音源重定向" },
-            "mediaMeta": { "other": "{count} 首歌的配置信息" },
-            "settings": { "other": "{count} 项设置" }
+            "playlists": {
+                "other": "{count} 个歌单"
+            },
+            "starredPlaylists": {
+                "other": "{count} 个收藏歌单"
+            },
+            "plugins": {
+                "other": "{count} 个插件"
+            },
+            "subscriptions": {
+                "other": "{count} 个订阅"
+            },
+            "alternatives": {
+                "other": "{count} 条音源重定向"
+            },
+            "mediaMeta": {
+                "other": "{count} 首歌的配置信息"
+            },
+            "settings": {
+                "other": "{count} 项设置"
+            }
         },
         "section": {
             "playlists": "歌单",

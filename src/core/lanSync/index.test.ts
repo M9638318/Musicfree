@@ -2,16 +2,28 @@
  * 局域网多设备同步：线协议解析与时钟推算、主设备广播、从设备起播/纠偏/音量同步、角色切换
  */
 import {
+    computeClockOffset,
     expectedPositionMs,
+    frameMusicItem,
     isAckFrame,
+    isPingFrame,
+    isPongFrame,
     isSetRoleFrame,
     isStateFrame,
     parseCommand,
+    pickBestClockSample,
     toMusicItem,
+    toSyncItem,
     toSyncSong,
 } from './protocol';
 
-import { provideLanSync, useLanSyncRole, useLanSyncSlaveCount } from '.';
+import {
+    provideLanSync,
+    useLanSyncClockOffsetMs,
+    useLanSyncLastDriftMs,
+    useLanSyncRole,
+    useLanSyncSlaveCount,
+} from '.';
 
 import type { LanSyncRole, StateFrame } from './protocol';
 import type { INativeLanSync, LanSyncPeer } from '@/native/lanSync';
@@ -64,6 +76,8 @@ function makeHarness(role: LanSyncRole = 'master') {
     let volume = 0.6;
     const sent: string[] = [];
     const peerCommands: Array<{ peerId: string; json: string }> = [];
+    /** 模拟主设备时钟比从设备本机时钟快多少（ms） */
+    let masterClockSkew = 0;
     const listeners = {
         command: null as CmdListener | null,
         peers: null as PeerListener | null,
@@ -93,6 +107,30 @@ function makeHarness(role: LanSyncRole = 'master') {
         }),
         sendToPeer: jest.fn(async (peerId: string, json: string) => {
             peerCommands.push({ peerId, json });
+            const cmd = JSON.parse(json) as {
+                t?: string;
+                id?: string;
+                seq?: number;
+                t0?: number;
+            };
+            if (cmd.t === 'ping') {
+                // 模拟主设备收到 ping 后回 pong（主设备时钟 = 从设备本机时钟 + skew）
+                setImmediate(() => {
+                    const masterNow = clock + masterClockSkew;
+                    listeners.command?.({
+                        json: JSON.stringify({
+                            t: 'pong',
+                            id: peerId,
+                            to: 'local-device',
+                            seq: cmd.seq,
+                            t0: cmd.t0,
+                            t1: masterNow,
+                            t2: masterNow,
+                        }),
+                        from: peerId,
+                    });
+                });
+            }
         }),
         isLanAvailable: () => true,
         onPeers: cb => {
@@ -149,6 +187,9 @@ function makeHarness(role: LanSyncRole = 'master') {
         listeners,
         setClock: (v: number) => {
             clock = v;
+        },
+        setMasterClockSkew: (v: number) => {
+            masterClockSkew = v;
         },
         setCurrent: (v: MusicItem | null) => {
             current = v;
@@ -214,6 +255,71 @@ describe('lanSync 协议', () => {
         expect(item.id).toBe(SONG.id);
         expect(item.duration).toBe(SONG.duration);
     });
+
+    it('四时间戳估算主从时钟偏移与往返耗时，并取最优样本', () => {
+        // 从设备时钟比主设备慢 2000ms，网络往返 20ms（对称 10ms）
+        const sample = computeClockOffset(1000, 3010, 3010, 1020);
+        expect(sample.rttMs).toBe(20);
+        expect(sample.offsetMs).toBe(2000);
+        // 时钟一致时偏移为 0
+        expect(computeClockOffset(1000, 1005, 1005, 1010).offsetMs).toBe(0);
+        // 选往返耗时最小的样本
+        const best = pickBestClockSample([
+            { rttMs: 120, offsetMs: 2060 },
+            { rttMs: 8, offsetMs: 2000 },
+            { rttMs: 30, offsetMs: 1990 },
+        ]);
+        expect(best?.offsetMs).toBe(2000);
+        expect(pickBestClockSample([])).toBeNull();
+    });
+
+    it('解析时钟探测与应答帧', () => {
+        const ping = { t: 'ping', id: 'slave-1', seq: 3, t0: 100 };
+        const pong = {
+            t: 'pong',
+            id: 'master-1',
+            to: 'slave-1',
+            seq: 3,
+            t0: 100,
+            t1: 2100,
+            t2: 2100,
+        };
+        expect(isPingFrame(ping)).toBe(true);
+        expect(isPingFrame({ ...ping, t0: 'bad' })).toBe(false);
+        expect(isPongFrame(pong)).toBe(true);
+        expect(isPongFrame({ ...pong, to: '' })).toBe(false);
+        expect(parseCommand(JSON.stringify(ping))?.t).toBe('ping');
+        expect(parseCommand(JSON.stringify(pong))?.t).toBe('pong');
+    });
+
+    it('完整曲目随帧下发时剥离歌词并还原插件私有字段', () => {
+        const full: MusicItem = {
+            ...SONG,
+            url: 'https://cdn.example.com/a.mp3',
+            source: { high: { url: 'https://cdn.example.com/a-hi.mp3' } },
+            customTag: 'plugin-private',
+            lyric: { lrc: 'line1' },
+        };
+        const stripped = toSyncItem(full);
+        expect(stripped.lyric).toBeUndefined();
+        expect(stripped.url).toBe('https://cdn.example.com/a.mp3');
+        const restored = frameMusicItem({
+            song: toSyncSong(full),
+            music: JSON.parse(JSON.stringify(stripped)) as MusicItem,
+        });
+        expect(restored.customTag).toBe('plugin-private');
+        expect(restored.source?.high?.url).toBe(
+            'https://cdn.example.com/a-hi.mp3',
+        );
+        expect(restored.title).toBe(SONG.title);
+        // 身份不一致或缺少 music 时回退基础字段
+        const fallback = frameMusicItem({
+            song: toSyncSong(full),
+            music: { ...SONG, id: 'other-song', customTag: 'x' },
+        });
+        expect(fallback.id).toBe(SONG.id);
+        expect(fallback.customTag).toBeUndefined();
+    });
 });
 
 describe('lanSync 协调器', () => {
@@ -239,7 +345,7 @@ describe('lanSync 协调器', () => {
         await Promise.resolve();
         h.setClock(1_700_000_000_600);
         h.emitCommand(JSON.stringify(baseFrame()));
-        await new Promise(resolve => setImmediate(resolve));
+        await new Promise(resolve => setTimeout(resolve, 60));
         expect(h.player.play).toHaveBeenCalledWith(
             expect.objectContaining({ id: SONG.id }),
         );
@@ -257,18 +363,18 @@ describe('lanSync 协调器', () => {
         h.setPosition(30.2);
         h.setClock(1_700_000_000_600);
         h.emitCommand(JSON.stringify(baseFrame()));
-        await new Promise(resolve => setImmediate(resolve));
+        await new Promise(resolve => setTimeout(resolve, 60));
         expect(h.player.seekTo).toHaveBeenCalledWith(30.6);
         (h.player.seekTo as jest.Mock).mockClear();
 
         // 30.5s 与目标 30.6s 差 100ms → 不纠偏
         h.setPosition(30.5);
         h.emitCommand(JSON.stringify(baseFrame({ seq: 2 })));
-        await new Promise(resolve => setImmediate(resolve));
+        await new Promise(resolve => setTimeout(resolve, 60));
         expect(h.player.seekTo).not.toHaveBeenCalled();
 
         h.emitCommand(JSON.stringify(baseFrame({ seq: 3, state: 'paused' })));
-        await new Promise(resolve => setImmediate(resolve));
+        await new Promise(resolve => setTimeout(resolve, 60));
         expect(h.player.pause).toHaveBeenCalled();
         h.api.dispose();
     });
@@ -278,9 +384,9 @@ describe('lanSync 协调器', () => {
         h.api.setup();
         await Promise.resolve();
         h.emitCommand(JSON.stringify(baseFrame({ seq: 5 })));
-        await new Promise(resolve => setImmediate(resolve));
+        await new Promise(resolve => setTimeout(resolve, 60));
         h.emitCommand(JSON.stringify(baseFrame({ seq: 4 })));
-        await new Promise(resolve => setImmediate(resolve));
+        await new Promise(resolve => setTimeout(resolve, 60));
         expect(h.player.seekTo).toHaveBeenCalledTimes(1);
 
         h.emitCommand(
@@ -320,6 +426,120 @@ describe('lanSync 协调器', () => {
         await h.api.setRole('off');
         expect(h.native.stop).toHaveBeenCalled();
         expect(useLanSyncRole()).toBe('off');
+        h.api.dispose();
+    });
+
+    it('主设备时钟比从设备快 2 秒时先校准时钟，再按正确位置起播', async () => {
+        const h = makeHarness('slave');
+        h.setMasterClockSkew(2_000);
+        h.setCurrent(null);
+        h.api.setup();
+        await Promise.resolve();
+        // 本机时钟比主设备慢 2 秒：wall=T 对应本机 T-2000；再过去 600ms
+        h.setClock(1_700_000_000_000 - 2_000 + 600);
+        h.emitCommand(JSON.stringify(baseFrame()));
+        await new Promise(resolve => setTimeout(resolve, 60));
+        // 未校准时会算成 30 + (T-1400-T) + 400 = 29.0s；校准后 30 + 600 + 400 = 31.0s
+        expect(useLanSyncClockOffsetMs()).toBe(2_000);
+        expect(h.player.seekTo).toHaveBeenCalledWith(31.0);
+        h.api.dispose();
+    });
+
+    it('主设备响应从设备的时钟探测，返回主设备时钟的 t1/t2', async () => {
+        const h = makeHarness('master');
+        h.api.setup();
+        await Promise.resolve();
+        h.emitCommand(
+            JSON.stringify({ t: 'ping', id: 'peer-slave-1', seq: 7, t0: 123 }),
+        );
+        await new Promise(resolve => setImmediate(resolve));
+        const pong = h.peerCommands
+            .map(c => JSON.parse(c.json) as Record<string, unknown>)
+            .find(c => c.t === 'pong');
+        expect(pong).toMatchObject({
+            t: 'pong',
+            id: 'local-device',
+            to: 'peer-slave-1',
+            seq: 7,
+            t0: 123,
+        });
+        expect(typeof pong?.t1).toBe('number');
+        expect(typeof pong?.t2).toBe('number');
+        h.api.dispose();
+    });
+
+    it('纠偏时上报的是实测偏差而不是 seek 后的 0ms', async () => {
+        const h = makeHarness('slave');
+        h.api.setup();
+        await Promise.resolve();
+        h.setPosition(30.2);
+        h.setClock(1_700_000_000_600);
+        h.emitCommand(JSON.stringify(baseFrame()));
+        await new Promise(resolve => setTimeout(resolve, 60));
+        expect(h.player.seekTo).toHaveBeenCalledWith(30.6);
+        expect(useLanSyncLastDriftMs()).toBe(400);
+        const ack = h.peerCommands
+            .map(c => JSON.parse(c.json) as Record<string, unknown>)
+            .find(c => c.t === 'ack');
+        expect(ack).toMatchObject({
+            t: 'ack',
+            driftMs: 400,
+            measured: true,
+            clockSynced: true,
+        });
+        h.api.dispose();
+    });
+
+    it('从设备用主设备下发的完整曲目信息播放，且暂停切歌时不自动出声', async () => {
+        const h = makeHarness('slave');
+        h.setCurrent(null);
+        h.api.setup();
+        await Promise.resolve();
+        h.setClock(1_700_000_000_600);
+        const full: MusicItem = {
+            ...SONG,
+            url: 'https://cdn.example.com/private.mp3',
+            pluginExtra: 'keep-me',
+        };
+        h.emitCommand(
+            JSON.stringify(
+                baseFrame({ music: toSyncItem(full), state: 'paused' }),
+            ),
+        );
+        await new Promise(resolve => setTimeout(resolve, 60));
+        expect(h.player.play).toHaveBeenCalledWith(
+            expect.objectContaining({
+                id: SONG.id,
+                url: 'https://cdn.example.com/private.mp3',
+                pluginExtra: 'keep-me',
+            }),
+        );
+        expect(h.player.pause).toHaveBeenCalled();
+        h.api.dispose();
+    });
+
+    it('断流超时或更换主设备后重新接受主设备从 1 开始的 seq', async () => {
+        const h = makeHarness('slave');
+        h.api.setup();
+        await Promise.resolve();
+        h.emitCommand(
+            JSON.stringify(baseFrame({ seq: 100, masterId: 'old-master' })),
+        );
+        await new Promise(resolve => setTimeout(resolve, 60));
+        (h.player.seekTo as jest.Mock).mockClear();
+        // 旧主设备的低序号帧被忽略
+        h.emitCommand(JSON.stringify(baseFrame({ seq: 2 })));
+        await new Promise(resolve => setImmediate(resolve));
+        expect(h.player.seekTo).not.toHaveBeenCalled();
+        // 新主设备 seq 从 1 开始：能正常跟随并重新校准时钟
+        h.setMasterClockSkew(1_500);
+        h.setClock(1_700_000_000_600);
+        h.emitCommand(
+            JSON.stringify(baseFrame({ seq: 1, masterId: 'new-master' })),
+        );
+        await new Promise(resolve => setTimeout(resolve, 60));
+        expect(h.player.seekTo).toHaveBeenCalledWith(30.6);
+        expect(useLanSyncClockOffsetMs()).toBe(1_500);
         h.api.dispose();
     });
 });

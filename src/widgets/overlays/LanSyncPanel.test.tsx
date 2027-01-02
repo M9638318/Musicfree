@@ -23,6 +23,7 @@ const state = {
     slaveCount: 2,
     lanAvailable: true,
     driftMs: null as number | null,
+    clockOffsetMs: null as number | null,
     localName: '客厅手机',
 };
 
@@ -49,6 +50,7 @@ jest.mock('@/core/lanSync', () => ({
     useLanSyncSlaveCount: () => state.slaveCount,
     useLanSyncLanAvailable: () => state.lanAvailable,
     useLanSyncLastDriftMs: () => state.driftMs,
+    useLanSyncClockOffsetMs: () => state.clockOffsetMs,
     useLanSyncLocalName: () => state.localName,
 }));
 jest.mock('@/design', () => {
@@ -100,6 +102,7 @@ beforeEach(() => {
     state.slaveCount = 2;
     state.lanAvailable = true;
     state.driftMs = null;
+    state.clockOffsetMs = null;
 });
 
 describe('LanSyncPanel', () => {
@@ -142,5 +145,29 @@ describe('LanSyncPanel', () => {
         state.lanAvailable = false;
         const r = render();
         expect(JSON.stringify(r.toJSON())).toContain('lanSyncPanel.noLan');
+    });
+
+    it('从设备未校准时提示校准中，校准后显示时差与实测误差', () => {
+        state.role = 'slave';
+        state.clockOffsetMs = null;
+        const before = render();
+        expect(JSON.stringify(before.toJSON())).toContain(
+            'lanSyncPanel.clockSyncing',
+        );
+        state.clockOffsetMs = 2_000;
+        state.driftMs = 380;
+        const after = render();
+        const text = JSON.stringify(after.toJSON());
+        expect(text).toContain('lanSyncPanel.clockSynced{\\"offset\\":2000}');
+        expect(text).toContain('lanSyncPanel.drift{\\"ms\\":380}');
+    });
+
+    it('主设备展示从设备回执的实测误差', () => {
+        state.role = 'master';
+        state.driftMs = 420;
+        const r = render();
+        expect(JSON.stringify(r.toJSON())).toContain(
+            'lanSyncPanel.drift{\\"ms\\":420}',
+        );
     });
 });

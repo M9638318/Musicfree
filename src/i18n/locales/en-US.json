@@ -284,36 +284,42 @@
         "install": "Installation failed; the previous version is kept",
         "canceled": "Canceled",
         "patchNote": "Running from an incremental patch — no APK reinstall needed."
-},
+    },
     "lanSyncPanel": {
-    "entry": "LAN sync playback",
-    "title": "LAN sync playback",
-    "hint": "With this build installed on multiple devices on the same Wi-Fi, one master controls playback and volume while the others follow in sync.",
-    "roleTitle": "This device's role",
-    "roleOff": "Off",
-    "roleMaster": "Set as master",
-    "roleSlave": "Set as follower",
-    "statusOff": "Disabled; pick a role to start discovering devices on the LAN",
-    "starting": "Starting LAN sync...",
-    "error": "Failed to start; check Wi-Fi and try again",
-    "statusMaster": "Master · {count} follower(s) connected",
-    "statusSlave": "Follower · following \"{name}\"",
-    "waitingMaster": "Waiting for master",
-    "localName": "This device: {name}",
-    "drift": "Sync drift about {ms} ms",
-    "volumeHint": "When the master changes media volume, followers match it proportionally.",
-    "devicesTitle": "Devices on this LAN",
-    "noPeers": "No other devices found yet",
-    "noPeersHint": "Open this panel on the other phones and pick any role to discover each other",
-    "masterTag": "Master",
-    "slaveTag": "Follower",
-    "offTag": "Off",
-    "promote": "Make master",
-    "promoted": "Remote device is now the master",
-    "promoteFailed": "Role change failed, please try again",
-    "noLan": "Not connected to Wi-Fi or Ethernet",
-    "requirements": "All devices need the same version and enabled plugins; expect roughly 100-300 ms drift depending on network and Bluetooth latency."
-},
+        "entry": "LAN sync playback",
+        "title": "LAN sync playback",
+        "hint": "With this build installed on multiple devices on the same Wi-Fi, one master controls playback and volume while the others follow in sync.",
+        "roleTitle": "This device's role",
+        "roleOff": "Off",
+        "roleMaster": "Set as master",
+        "roleSlave": "Set as follower",
+        "statusOff": "Disabled; pick a role to start discovering devices on the LAN",
+        "starting": "Starting LAN sync...",
+        "error": "Failed to start; check Wi-Fi and try again",
+        "statusMaster": "Master · {count} follower(s) connected",
+        "statusSlave": "Follower · following \"{name}\"",
+        "waitingMaster": "Waiting for master",
+        "localName": "This device: {name}",
+        "drift": "Sync drift about {ms} ms",
+        "clockSyncing": "Calibrating device clocks...",
+        "clockSynced": "Clocks aligned ({offset} ms offset between devices)",
+        "volumeHint": "When the master changes media volume, followers match it proportionally.",
+        "devicesTitle": "Devices on this LAN",
+        "noPeers": "No other devices found yet",
+        "noPeersHint": "Open this panel on the other phones and pick any role to discover each other",
+        "masterTag": "Master",
+        "slaveTag": "Follower",
+        "offTag": "Off",
+        "promote": "Make master",
+        "promoted": "Remote device is now the master",
+        "promoteFailed": "Role change failed, please try again",
+        "noLan": "Not connected to Wi-Fi or Ethernet",
+        "requirements": "All devices need the same version and enabled plugins; expect roughly 100-300 ms drift depending on network and Bluetooth latency.",
+        "quickTitle": "LAN sync",
+        "quickMasterSet": "Master mode on; pick a song to start synced playback",
+        "quickSlaveSet": "Follower mode on; waiting for the master to connect",
+        "quickFailed": "Switch failed; check Wi-Fi and try again"
+    },
     "editLyric": {
         "title": "Edit lyrics",
         "lyricTab": "Lyrics",
@@ -436,7 +442,7 @@
     },
     "audioEffect": {
         "unavailable": {
-        "unsupported": "Sound effects aren't supported on this device",
+            "unsupported": "Sound effects aren't supported on this device",
             "unlicensed": "This build doesn't support sound effects",
             "unlicensedHint": "This build is not officially signed and the device provides no system equalizer. Install the official build to use sound effects.",
             "missing": "Sound effect component is missing",
@@ -612,8 +618,14 @@
         "title": "Sleep timer",
         "subtitle": "Pick a duration; playback stops when it runs out",
         "off": "Off",
-        "minutes": { "one": "{count} minute", "other": "{count} minutes" },
-        "hours": { "one": "{count} hour", "other": "{count} hours" },
+        "minutes": {
+            "one": "{count} minute",
+            "other": "{count} minutes"
+        },
+        "hours": {
+            "one": "{count} hour",
+            "other": "{count} hours"
+        },
         "hoursMinutes": "{hours} h {minutes} min",
         "custom": "Custom…",
         "lastCustom": "Last: {duration}",
@@ -653,7 +665,9 @@
         "title": "Select category",
         "pinned": "Featured",
         "all": "All",
-        "a11y": { "tag": "Category, {title}" }
+        "a11y": {
+            "tag": "Category, {title}"
+        }
     },
     "musicCollectionDetail": {
         "addToPlaylist": "Add to playlist",
@@ -1008,18 +1022,18 @@
             "missing": "Not found / Unplayable"
         },
         "noCandidate": "No playable candidate found",
-    "addMatched": "Add {count} songs to a playlist",
-    "retryMatching": "Match again",
-    "howToGetTxt": "Export a TXT playlist from GoMusic",
-    "formatHint": "Need a TXT playlist? Open GoMusic Playlist Export (music.unmeta.cn), paste a public playlist link or Kugou code, pick the Title - Artist or Artist - Title format, download the TXT, and import it here. Plain titles, Tab/pipe/slash/comma columns and Title: ... Artist: ... lines are also supported.",
-    "orderTitle": "Choose line order",
-    "orderTitleFirst": "Title - Artist",
-    "orderArtistFirst": "Artist - Title",
-    "orderButton": "Line order: {order}",
-    "orderShort": "Line order",
-    "orderChanged": "Line order changed. Choose the TXT file again.",
-    "openLinkFailed": "Could not open the browser. Visit music.unmeta.cn manually."
-  },
+        "addMatched": "Add {count} songs to a playlist",
+        "retryMatching": "Match again",
+        "howToGetTxt": "Export a TXT playlist from GoMusic",
+        "formatHint": "Need a TXT playlist? Open GoMusic Playlist Export (music.unmeta.cn), paste a public playlist link or Kugou code, pick the Title - Artist or Artist - Title format, download the TXT, and import it here. Plain titles, Tab/pipe/slash/comma columns and Title: ... Artist: ... lines are also supported.",
+        "orderTitle": "Choose line order",
+        "orderTitleFirst": "Title - Artist",
+        "orderArtistFirst": "Artist - Title",
+        "orderButton": "Line order: {order}",
+        "orderShort": "Line order",
+        "orderChanged": "Line order changed. Choose the TXT file again.",
+        "openLinkFailed": "Could not open the browser. Visit music.unmeta.cn manually."
+    },
     "history": {
         "title": "Recently played",
         "clear": "Clear",
@@ -1105,7 +1119,9 @@
                 "one": "Currently {count} song",
                 "other": "Currently {count} songs"
             },
-            "a11y": { "start": "Start scanning this device for music" }
+            "a11y": {
+                "start": "Start scanning this device for music"
+            }
         },
         "scan": {
             "enumerating": "Getting file list…",
@@ -1150,7 +1166,10 @@
             }
         },
         "collections": {
-            "albumCount": { "one": "{count} album", "other": "{count} albums" },
+            "albumCount": {
+                "one": "{count} album",
+                "other": "{count} albums"
+            },
             "a11y": {
                 "folder": "Folder {name}",
                 "album": "Album {name} · {artist}",
@@ -1909,7 +1928,10 @@
                 "one": "{count} starred playlist",
                 "other": "{count} starred playlists"
             },
-            "plugins": { "one": "{count} plugin", "other": "{count} plugins" },
+            "plugins": {
+                "one": "{count} plugin",
+                "other": "{count} plugins"
+            },
             "subscriptions": {
                 "one": "{count} subscription",
                 "other": "{count} subscriptions"

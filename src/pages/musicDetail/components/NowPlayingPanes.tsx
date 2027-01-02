@@ -74,6 +74,7 @@ import {
 import { Backdrop } from './Backdrop';
 import { ImmersiveSystemBars } from './ImmersiveSystemBars';
 import { KeepScreenAwake } from './KeepScreenAwake';
+import { LanSyncRoleBar } from './LanSyncRoleBar';
 import { LyricView } from './LyricView';
 import { NowPlayingNav } from './NowPlayingNav';
 import { NOW_PLAYING_TOOLS_MENU } from './NowPlayingToolsMenu';
@@ -227,6 +228,7 @@ export function NowPlayingPanes() {
                                 {/* 封面退场 → 左栏没了，进度回到右栏底部、控件之上 */}
                                 {coverSize > 0 ? null : <Progress key={key} />}
                                 <PlayControls scale="compact" />
+                                <LanSyncRoleBar compact />
                             </View>
                         )}
                     </View>

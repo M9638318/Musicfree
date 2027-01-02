@@ -20,6 +20,7 @@ import { Backdrop } from './components/Backdrop';
 import { CoverStage } from './components/CoverStage';
 import { CoverTools } from './components/CoverTools';
 import { KeepScreenAwake } from './components/KeepScreenAwake';
+import { LanSyncRoleBar } from './components/LanSyncRoleBar';
 import { LyricToggles } from './components/LyricToggles';
 import { LyricTools } from './components/LyricTools';
 import { LyricView } from './components/LyricView';
@@ -252,6 +253,8 @@ function NowPlayingPager({
                 <View style={bottomStyle}>
                     <Progress key={current ? mediaKey(current) : 'none'} />
                     <PlayControls scale={compact ? 'compact' : 'regular'} />
+                    {/* 最底部的主/从设备快捷选择：无歌曲也能直接切换局域网同步角色 */}
+                    <LanSyncRoleBar compact={compact} />
                 </View>
             </View>
         </Screen>

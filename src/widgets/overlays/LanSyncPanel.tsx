@@ -15,6 +15,7 @@ import { Tag } from '@/components/ui/Tag';
 import { Text } from '@/components/ui/Text';
 import {
     lanSync,
+    useLanSyncClockOffsetMs,
     useLanSyncLanAvailable,
     useLanSyncLastDriftMs,
     useLanSyncLocalName,
@@ -37,6 +38,7 @@ function LanSyncPanelView({ close }: OverlayProps<void, void>) {
     const slaveCount = useLanSyncSlaveCount();
     const lanAvailable = useLanSyncLanAvailable();
     const driftMs = useLanSyncLastDriftMs();
+    const clockOffsetMs = useLanSyncClockOffsetMs();
     const localName = useLanSyncLocalName();
     const [busy, setBusy] = useState(false);
 
@@ -149,7 +151,20 @@ function LanSyncPanelView({ close }: OverlayProps<void, void>) {
                             name: localName || t('media.unknownTitle'),
                         })}
                     </Text>
-                    {role === 'slave' && driftMs != null ? (
+                    {role === 'slave' && clockOffsetMs == null ? (
+                        <Text size="sm" color="textSecondary">
+                            {t('lanSyncPanel.clockSyncing')}
+                        </Text>
+                    ) : null}
+                    {role === 'slave' && clockOffsetMs != null ? (
+                        <Text size="sm" color="textSecondary">
+                            {t('lanSyncPanel.clockSynced', {
+                                offset: Math.abs(Math.round(clockOffsetMs)),
+                            })}
+                        </Text>
+                    ) : null}
+                    {(role === 'slave' || role === 'master') &&
+                    driftMs != null ? (
                         <Text size="sm" color="textSecondary">
                             {t('lanSyncPanel.drift', {
                                 ms: Math.abs(Math.round(driftMs)),

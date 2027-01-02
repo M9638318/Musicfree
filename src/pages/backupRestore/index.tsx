@@ -12,6 +12,7 @@ import { Section } from '@/components/ui/Section';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
 import { useConfig } from '@/core/config';
+import { hotUpdate, hotUpdateStatusAtom } from '@/core/hotUpdate';
 import { layout, space } from '@/design';
 import { useBackAction } from '@/hooks/useBackAction';
 import { useContentColumn } from '@/hooks/useContentColumn';
@@ -19,6 +20,7 @@ import { useT, type PlainKey } from '@/i18n';
 import { httpHostOf } from '@/utils/url';
 import { showActionSheetPanel } from '@/widgets/overlays/ActionSheetPanel';
 import { showBackupExportPanel } from '@/widgets/overlays/BackupExportPanel';
+import { showHotUpdatePanel } from '@/widgets/overlays/HotUpdatePanel';
 import { showRestoreConfirmPanel } from '@/widgets/overlays/RestoreConfirmPanel';
 import { showWebdavConnectionPanel } from '@/widgets/overlays/WebdavConnectionPanel';
 
@@ -68,6 +70,7 @@ export default function BackupRestoreScreen() {
     const navigation = useNavigation();
     const op = useAtomValue(backupOpAtom);
     const cancellable = useAtomValue(backupCancellableAtom);
+    const hotUpdateStatus = useAtomValue(hotUpdateStatusAtom);
     // 只拿主机名：地址可能内嵌凭据或查询令牌，不能原样常驻在列表里
     const webdavHost = httpHostOf(useConfig('webdav.url') ?? '');
 
@@ -239,6 +242,24 @@ export default function BackupRestoreScreen() {
                             )}
                         />
                     </Section>
+                    {/* 增量更新（仅 Android 宿主可热替换 JS bundle），收在备份与恢复页底部便于查找 */}
+                    {hotUpdate.available ? (
+                        <Section title={t('settings.hotUpdate.section')}>
+                            <ListItem
+                                title={<Text>{t('hotUpdate.entry')}</Text>}
+                                subtitle={
+                                    <Text size="sm" color="textSecondary">
+                                        {hotUpdateStatus.activeVersion ??
+                                            t('hotUpdate.currentBuiltin')}
+                                    </Text>
+                                }
+                                onPress={() => {
+                                    showHotUpdatePanel();
+                                }}
+                                accessibilityLabel={t('hotUpdate.entry')}
+                            />
+                        </Section>
+                    ) : null}
                 </ScrollView>
             </PaperPane>
         </Screen>

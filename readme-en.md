@@ -38,8 +38,8 @@ This repository is based on upstream MusicFree, a free, plugin-based, customizab
 - **Auto-translate foreign lyrics**: when a plugin provides no translation, lyrics are translated into Simplified Chinese and cached locally; existing translations are shown by default and can be switched in the lyrics view.
 - **Auto-switch from trial clips**: if measured playback duration is much shorter than the nominal duration, the player looks for a full version from another enabled plugin and notifies you; happens once per song and does not affect local music.
 - **Sound effect fallback (system equalizer)**: upstream's in-house audio effect engine (equalizer / effects / effect packs) is a closed-source component enabled only in officially signed builds. On non-official builds, opening sound effects automatically switches to the **Android system equalizer** (on/off, device presets, manual bands; depends on device support); if the device has none, the unavailable notice is shown and music plays without effects.
-- **LAN multi-device sync playback**: multiple Android devices running this fork on the same Wi-Fi can follow one master that controls playback, position and media volume; any follower can be promoted to master from the master's panel. Entry: **Settings → Playback → LAN sync playback** (also available in **Now Playing → top-right `⋮` → LAN sync playback**). Each device decodes with its own plugins and aligns to a shared clock (roughly 100-300 ms drift depending on network and Bluetooth latency).
-- **Incremental updates (no APK reinstall)**: **Settings → Incremental update** checks online for JS patches (`.mfpatch`) or imports a local patch file, verifies SHA256 and host compatibility, and applies on restart without rebuilding/reinstalling the full APK. Changes that touch native modules still require a full APK.
+- **LAN multi-device sync playback**: multiple Android devices running this fork on the same Wi-Fi can follow one master that controls playback, position and media volume; any follower can be promoted to master from the master's panel. Entry: the **master / follower quick switch at the bottom of Now Playing** (works even with no song), **Now Playing → top-right `⋮` → LAN sync playback**, or **Settings → Playback → LAN sync playback**. Followers calibrate their clock offset against the master and align to the master clock; state frames carry the full track so every device plays the same song. Each device still decodes with its own plugins (roughly 100-300 ms drift depending on network and Bluetooth latency).
+- **Incremental updates (no APK reinstall)**: **Backup & Restore → Incremental update** checks online for JS patches (`.mfpatch`) or imports a local patch file, verifies SHA256 and host compatibility, and applies on restart without rebuilding/reinstalling the full APK. Changes that touch native modules still require a full APK.
 - **Self-contained builds**: TagLib and utfcpp sources are vendored, so no submodule init is needed. GitHub Actions signs release builds with the bundled `android/app/debug.keystore`, so they can be installed over older builds with the same signature.
 - **Windows desktop app**: under [`windows-desktop/`](./windows-desktop), based on upstream MusicFreeDesktop, with the same enhancements as the Android fork: TXT playlist import (drag & drop, encoding detection, multi-plugin background matching, resumable progress, candidate selection, local playlist creation), auto-switch from trial clips, auto-translation of foreign lyrics (Youdao / Tencent first, optional Baidu Translate AppID/key and DeepL key as fallbacks) and automatic cross-plugin lyric search when lyrics are missing. Matching switches and descriptions are added in Settings; the existing audio effects system is untouched.
 - Everything else (playback, lyrics, themes, local music, backup & restore, etc.) matches upstream. See [changelog.md](./changelog.md) and [Releases](https://github.com/M9638318/Musicfree/releases) for this fork's additions.
@@ -59,7 +59,7 @@ This repository is based on upstream MusicFree, a free, plugin-based, customizab
 
 ## Incremental updates (no APK reinstall)
 
-Starting with v1.0.8, **Settings → Incremental update** offers:
+Starting with v1.0.8, **Backup & Restore → Incremental update** offers:
 
 1. **Online update**: **Check for updates** → **Download & install** → **Restart now**;
 2. **Local import**: copy a `.mfpatch` file to your phone, choose **Import local patch file** → **Restart now**;
@@ -75,12 +75,12 @@ Build a patch: `node scripts/build-js-patch.mjs --version js-1.0.8.1 --notes "wh
 
 With multiple Android phones running this fork on the same Wi-Fi:
 
-1. On the master, open **Settings → Playback → LAN sync playback** (or **Now Playing → top-right `⋮` → LAN sync playback**) and choose **Set as master**.
-2. On the other phones, open the same panel and choose **Set as follower**.
-3. Song changes, play/pause, seeking and media volume changes on the master are mirrored by all followers.
+1. On the master, tap the **LAN sync** bar at the bottom of Now Playing and choose **Set as master** (or use **Now Playing → top-right `⋮` → LAN sync playback** / **Settings → Playback → LAN sync playback**); you can pick a role with no song playing.
+2. On the other phones, use the same entry and choose **Set as follower**; they are discovered automatically.
+3. Song changes, play/pause, seeking and media volume changes on the master are mirrored by all followers, which play the same song.
 4. To switch master, tap **Make master** next to a follower in the master's panel, or choose **Set as master** on the target device.
 
-Playback is aligned to a shared clock while each device decodes with its own plugins (not sample-identical streaming), so expect roughly 100-300 ms drift. Use the same enabled plugins on every device and disable battery restrictions if you want reliable background following.
+Followers periodically probe the master with ping/pong timestamp exchanges to estimate the difference between the two system clocks; the panel shows whether clocks are aligned and the measured drift. Each device decodes with its own plugins while state frames carry the full track (including embedded sources and plugin fields), so playback is aligned to a common clock rather than sample-identical; expect roughly 100-300 ms drift. Use the same enabled plugins on every device and disable battery restrictions if you want reliable background following.
 
 ## TXT playlist import
 

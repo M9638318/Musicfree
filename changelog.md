@@ -9,6 +9,8 @@
 ### 新增
 
 - 局域网多设备同步播放：同一 Wi‑Fi 下多台安装本版的 Android 设备，设一台为主设备统一控制音乐、进度与媒体音量，其余设备按共同时钟跟随；主设备面板可把任意从设备提拔为主设备
+- 播放页底部新增「局域网同步」从设备 / 主设备快捷选择（没有播放歌曲时也可直接切换）；播放页三点菜单里的同步入口对主、从角色和无歌曲状态始终可用
+- 从设备时钟校准：通过 ping/pong 四时间戳探测估算主从设备的系统时钟差，所有进度对齐改为按主设备时钟换算；面板展示时钟是否已对齐、时差与真实同步偏差
 - 支持从 TXT 文件导入歌单并自动匹配歌曲
 - TXT 歌单导入支持「歌名 - 歌手」与「歌手 - 歌名」行顺序切换，并内置 [GoMusic · 歌单导出](https://music.unmeta.cn/) 获取 TXT 的入口
 - 非官方签名包打开音效时自动回退为 Android 系统均衡器（官方自研音效引擎仍仅在官方签名包可用）
@@ -20,6 +22,7 @@
 
 ### 变更
 
+- 增量更新入口从设置分区移到「备份与恢复」页面底部，更容易找到
 - 优化了关闭移动网络播放后的提示，可以直接跳到设置开启（#784）
 - 插件做大量计算时，界面也不会卡住了
 - 插件不可用时，插件列表里会显示原因
@@ -30,6 +33,9 @@
 
 ### 修复
 
+- 修复主从设备系统时间相差约 2 秒时，从设备实际存在约 2 秒时间差、面板却显示 0 毫秒误差的问题（此前直接拿本机时间减主设备时间戳，并把纠偏目标当作实测值上报）
+- 修复主设备切歌后从设备播放出不同歌曲内容的问题：同步帧改为携带完整曲目信息（含内嵌音源与插件透传字段），避免从设备解析失败后自动跳到本地队列的下一首；同时兼容主设备重启或更换后从设备重新接受状态帧
+- 修复主设备暂停时切歌，从设备会自动出声播放的问题
 - 修复增量更新在无补丁状态下读取宿主状态时误报「补丁文件格式不正确」的问题（原生状态 JSON 缺少 null 字段导致）
 - 修复搜索歌词时点回当前歌自身的歌词会提示「不能将歌曲关联到自身」的问题：现在等同「恢复默认歌词」，清掉手动关联或编辑回到本歌自带歌词
 - 增量更新（免重装 APK）：设置页新增「增量更新」，支持在线检查下载 `.mfpatch` 与本地导入，校验 SHA256 与宿主版本后重启生效，并可一键回退内置版本
@@ -57,6 +63,8 @@
 
 ### Added
 
+- Quick **follower / master** choice for LAN sync at the bottom of the Now Playing page (works even with no song playing); the Now Playing `⋮` entry is always available for both roles and with no song
+- Follower clock calibration: ping/pong four-timestamp probes estimate the clock offset between devices, and all position alignment uses the master clock; the panel shows clock sync state, offset and real measured drift
 - Import playlists from TXT files and automatically match songs
 - TXT playlist import supports switching between `Title - Artist` and `Artist - Title` line order, with an in-app link to [GoMusic · Playlist Export](https://music.unmeta.cn/) for obtaining TXT files
 - Non-official builds fall back to the Android system equalizer when opening sound effects (the in-house audio effect engine remains exclusive to officially signed builds)
@@ -68,6 +76,7 @@
 
 ### Changed
 
+- Moved the incremental update entry from Settings sections to the bottom of the **Backup & Restore** page so it is easier to find
 - Clearer message when mobile data playback is off, with a button to open Settings (#784)
 - The app stays responsive even when a plugin is doing a lot of calculations
 - The plugin list now shows why a plugin is unavailable
@@ -78,6 +87,9 @@
 
 ### Fixed
 
+- Followers no longer show about 2 seconds of real drift with a "0 ms" panel readout when the two devices' system clocks differ by ~2 seconds (previously compared local time directly with the master timestamp and reported the seek target as measured drift)
+- Followers could play different song content after the master changed songs: state frames now carry the full track (including embedded sources and plugin fields) so followers do not fail to resolve and auto-skip to their local queue; followers also accept frames again after the master restarts or changes
+- Followers no longer start playing audibly when the master changes songs while paused
 - Selecting the target song’s own entry in lyric search now restores default lyrics instead of showing "Can't link a song to itself", clearing a manual lyric link or edit
 - Incremental updates (no APK reinstall): a new **Settings → Incremental update** screen supports online and local `.mfpatch` installation with SHA256 / host-version checks, restart-to-apply, and one-tap rollback to the built-in bundle
 - Added a dedicated **Settings → Playback → LAN sync playback** entry and moved the Now Playing menu item up, so the feature is no longer buried at the bottom of a long menu

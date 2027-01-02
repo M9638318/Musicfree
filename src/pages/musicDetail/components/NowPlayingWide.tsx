@@ -20,6 +20,7 @@ import { Backdrop } from './Backdrop';
 import { CoverStage } from './CoverStage';
 import { CoverTools } from './CoverTools';
 import { KeepScreenAwake } from './KeepScreenAwake';
+import { LanSyncRoleBar } from './LanSyncRoleBar';
 import { LyricToggles } from './LyricToggles';
 import { LyricTools } from './LyricTools';
 import { LyricView } from './LyricView';
@@ -79,6 +80,7 @@ export function NowPlayingWide() {
                         <View style={styles.transport}>
                             <Progress key={key} />
                             <PlayControls />
+                            <LanSyncRoleBar />
                         </View>
                     </View>
                     <View style={[styles.pane, styles.lyricPane]}>
