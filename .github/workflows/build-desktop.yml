@@ -62,8 +62,8 @@ jobs:
         with:
           name: MusicFree-windows-${{ github.sha }}
           path: |
-            windows-desktop/out/make/squirrel.windows/*.exe
-            windows-desktop/out/make/squirrel.windows/*.nupkg
+            windows-desktop/out/make/squirrel.windows/**/*.exe
+            windows-desktop/out/make/squirrel.windows/**/*.nupkg
           if-no-files-found: error
           retention-days: 30
 
@@ -73,7 +73,7 @@ jobs:
         with:
           name: MusicFree-linux-${{ github.sha }}
           path: |
-            windows-desktop/out/make/**/*.deb
-            windows-desktop/out/make/**/*.rpm
+            windows-desktop/out/make/**/**/*.deb
+            windows-desktop/out/make/**/**/*.rpm
           if-no-files-found: error
           retention-days: 30
