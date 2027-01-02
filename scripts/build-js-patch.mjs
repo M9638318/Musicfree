@@ -36,9 +36,9 @@ function detectHermesc() {
     const dir =
         process.platform === 'darwin'
             ? 'osx-bin'
-            : process.platform === 'win32'
+            :         process.platform === 'win32'
               ? 'win64-bin'
-              : 'linux64';
+              : 'linux64-bin';
     const exe = path.join(
         root,
         'node_modules/hermes-compiler/hermesc',
@@ -96,9 +96,16 @@ if (!fs.existsSync(plain)) {
 }
 
 console.log('[2/4] Hermes bytecode 编译');
-execFileSync(detectHermesc(), ['-emit-binary', '-out', bundle, plain], {
-    stdio: 'inherit',
-});
+// hermesc 会对第三方库输出大量无害告警，捕获后只在失败时展示末尾
+const hermes = spawnSync(
+    detectHermesc(),
+    ['-emit-binary', '-out', bundle, plain],
+    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+);
+if (hermes.status !== 0) {
+    console.error((hermes.stderr || '').split('\n').slice(-30).join('\n'));
+    throw new Error('hermesc 编译失败');
+}
 const bundleSha = sha256(bundle);
 fs.writeFileSync(
     manifestPath,
