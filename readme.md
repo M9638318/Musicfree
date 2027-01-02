@@ -19,7 +19,7 @@
 
 ## 简介
 
-本仓库基于上游 MusicFree 修改。上游是一个插件化、定制化、无广告的免费音乐播放器，支持 Android 与 HarmonyOS，适配手机、平板、折叠屏与车机横屏；本分支构建 Android release 安装包，并在 [`windows-desktop/`](./windows-desktop) 中维护移植了相同增强功能的 Windows 桌面版（基于上游 MusicFreeDesktop）。
+本仓库基于上游 MusicFree 修改。上游是一个插件化、定制化、无广告的免费音乐播放器，支持 Android ，安装包[`windows-desktop/`](./windows-desktop) 中维护移植了相同增强功能的 Windows 桌面版（基于上游 MusicFreeDesktop）。
 
 - 上游仓库：<https://github.com/maotoumao/MusicFree>
 - 上游桌面版仓库：<https://github.com/maotoumao/MusicFreeDesktop>（本分支 Windows 桌面源码见 [`windows-desktop/`](./windows-desktop)）
