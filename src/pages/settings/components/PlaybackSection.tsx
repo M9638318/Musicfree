@@ -1,8 +1,11 @@
 import { useNavigation } from '@react-navigation/native';
+import { Platform } from 'react-native';
 
 import { Section } from '@/components/ui/Section';
+import { useLanSyncRole } from '@/core/lanSync';
 import { useT } from '@/i18n';
 import { useAudioEffectSummary } from '@/widgets/hooks/useAudioEffectSummary';
+import { showLanSyncPanel } from '@/widgets/overlays/LanSyncPanel';
 
 import { ActionRow, ChoiceRow, SwitchRow } from './SettingRows';
 
@@ -28,6 +31,7 @@ export function PlaybackSection() {
     const t = useT();
     const navigation = useNavigation();
     const audioEffectSummary = useAudioEffectSummary();
+    const lanSyncRole = useLanSyncRole();
     return (
         <Section title={t('settings.playback.section')}>
             <SwitchRow
@@ -105,6 +109,20 @@ export function PlaybackSection() {
                 value={audioEffectSummary}
                 onPress={() => navigation.navigate('AudioEffect')}
             />
+            {/* 固定入口：播放页的长菜单容易漏，设置首页第一屏也放一行 */}
+            {Platform.OS === 'android' ? (
+                <ActionRow
+                    label={t('lanSyncPanel.entry')}
+                    value={
+                        lanSyncRole === 'master'
+                            ? t('lanSyncPanel.roleMaster')
+                            : lanSyncRole === 'slave'
+                            ? t('lanSyncPanel.roleSlave')
+                            : undefined
+                    }
+                    onPress={() => showLanSyncPanel()}
+                />
+            ) : null}
         </Section>
     );
 }

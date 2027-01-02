@@ -14,7 +14,7 @@ import { StyleSheet, View } from 'react-native';
 import { IconButton } from '@/components/ui/IconButton';
 import { cast, useCastState } from '@/core/cast';
 import { config, useConfig } from '@/core/config';
-import { lanSync, useLanSyncRole } from '@/core/lanSync';
+import { useLanSyncRole } from '@/core/lanSync';
 import { useLyric } from '@/core/lyric';
 import { player } from '@/core/player';
 import { space } from '@/design';
@@ -114,6 +114,23 @@ export const NowPlayingToolsMenu = memo(function NowPlayingToolsMenuBase() {
                       value: formatPlaybackRate(rate),
                       onPress: () => showPlaybackRatePicker(rate),
                   },
+            // 同步播放放前排：菜单条目多，压在底部容易被忽略
+            ...(os === 'android'
+                ? [
+                      {
+                          separatorBefore: true,
+                          icon: 'smartphone' as const,
+                          label: t('lanSyncPanel.entry'),
+                          value:
+                              lanSyncRole === 'master'
+                                  ? t('lanSyncPanel.roleMaster')
+                                  : lanSyncRole === 'slave'
+                                  ? t('lanSyncPanel.roleSlave')
+                                  : undefined,
+                          onPress: () => showLanSyncPanel(),
+                      },
+                  ]
+                : []),
             /*
              * 作用对象在按下那一刻现取（player.getCurrentMusic）而不是用闭包里的快照：
              * 菜单开着时自动切歌，快照会让「下载 / 评论 / 搜索歌词」落到上一首上。
@@ -222,19 +239,6 @@ export const NowPlayingToolsMenu = memo(function NowPlayingToolsMenuBase() {
                 label: t('cast.entry'),
                 value: castingTo,
                 onPress: () => showCastDevicePanel(),
-            });
-        }
-        if (lanSync.available) {
-            items.push({
-                icon: 'smartphone',
-                label: t('lanSyncPanel.entry'),
-                value:
-                    lanSyncRole === 'master'
-                        ? t('lanSyncPanel.roleMaster')
-                        : lanSyncRole === 'slave'
-                        ? t('lanSyncPanel.roleSlave')
-                        : undefined,
-                onPress: () => showLanSyncPanel(),
             });
         }
         items.push({

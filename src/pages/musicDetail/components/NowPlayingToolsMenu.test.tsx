@@ -5,6 +5,8 @@
  */
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
+import { showLanSyncPanel } from '@/widgets/overlays/LanSyncPanel';
+
 import { NowPlayingToolsMenu } from './NowPlayingToolsMenu';
 
 import type { ActionSheetItem } from '@/widgets/overlays/ActionSheetPanel';
@@ -225,4 +227,14 @@ it('音效不可用：列倍速，不列音效', () => {
     const items = openMenu();
     expect(items.some(item => item.label === AUDIO_EFFECT)).toBe(false);
     expect(items.some(item => item.label === 'media.playbackRate')).toBe(true);
+});
+
+it('局域网同步播放入口排在菜单前部，点了打开同步面板', () => {
+    const items = openMenu();
+    const at = items.findIndex(item => item.label === 'lanSyncPanel.entry');
+    expect(at).toBeGreaterThan(0);
+    expect(at).toBeLessThan(4);
+    expect(items[at]).toMatchObject({ icon: 'smartphone' });
+    items[at]?.onPress();
+    expect(showLanSyncPanel).toHaveBeenCalledTimes(1);
 });
