@@ -19,19 +19,24 @@ import { pickFile as pickDocument } from '@/infra/documentPicker';
 import { nativeHotUpdate } from '@/native/hotUpdate';
 
 import {
+    HOT_UPDATE_MANIFEST_URL,
+    HOT_UPDATE_MIRRORS,
+    mirrorDownloadUrls,
+} from './mirrors';
+import {
     bytesToBase64,
     comparePatchVersion,
     isHostCompatible,
     isHotUpdateStatus,
     isPatchManifest,
     isUpdateManifest,
-    manifestDownloadUrls,
     MAX_BUNDLE_BYTES,
     MAX_PATCH_BYTES,
     PATCH_BUNDLE_ENTRY,
     PATCH_MANIFEST_ENTRY,
 } from './protocol';
 
+import type { UpdateMirror } from './mirrors';
 import type {
     HotUpdateStatus,
     PatchManifest,
@@ -40,19 +45,7 @@ import type {
 import type { NativeHotUpdateBridge } from '@/native/hotUpdate';
 
 export * from './protocol';
-
-/**
- * 增量清单地址：仓库根目录，随 main 更新即可，不必等新 APK。
- * raw 与 jsDelivr 互为镜像，国内网络某一条不通时仍能检查更新。
- * HOT_UPDATE_MANIFEST_URL 保留为首选地址，兼容旧引用。
- */
-export const HOT_UPDATE_MANIFEST_URL =
-    'https://raw.githubusercontent.com/M9638318/Musicfree/main/hot-update.json';
-
-export const HOT_UPDATE_MANIFEST_URLS = [
-    HOT_UPDATE_MANIFEST_URL,
-    'https://cdn.jsdelivr.net/gh/M9638318/Musicfree@main/hot-update.json',
-];
+export * from './mirrors';
 
 export type HotUpdateErrorCode =
     | 'unsupported'
@@ -102,9 +95,6 @@ export interface HotUpdateDeps {
     cachesDir: string;
 }
 
-/** 每个清单镜像的尝试次数：一次失败多为瞬时抖动，重试一次再换镜像 */
-const MANIFEST_ATTEMPTS = 2;
-
 function normalizeFetchError(e: unknown): Error {
     if (e instanceof Error && e.name === 'AbortError') {
         return new Error('timeout');
@@ -114,7 +104,7 @@ function normalizeFetchError(e: unknown): Error {
 
 async function defaultFetchJson(url: string): Promise<unknown> {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 10000);
+    const timer = setTimeout(() => controller.abort(), 6000);
     try {
         // 不带随机查询参数（部分网络会拦截），改用 no-cache 请求头取最新清单
         const res = await fetch(url, {
@@ -160,7 +150,7 @@ async function defaultDownload(from: string, to: string): Promise<number> {
     const { promise } = downloadFile({
         fromUrl: from,
         toFile: to,
-        connectionTimeout: 20000,
+        connectionTimeout: 8000,
         readTimeout: 60000,
     });
     const result = await promise;
@@ -208,6 +198,8 @@ function parseStatus(raw: string): HotUpdateStatus {
 export class HotUpdate {
     readonly #deps: HotUpdateDeps;
     #busy = false;
+    /** 最近一次检查更新成功的线路名，下载补丁时优先走同一线路 */
+    #preferredMirror: string | null = null;
 
     constructor(deps?: Partial<HotUpdateDeps>) {
         this.#deps = { ...defaultDeps, ...deps };
@@ -231,35 +223,53 @@ export class HotUpdate {
         }
     }
 
-    /** 检查线上是否有可安装的新补丁；已是当前补丁时返回 null */
+    /**
+     * 检查线上是否有可安装的新补丁；已是当前补丁时返回 null。
+     * 所有镜像并发请求，等全部返回或超时后取版本最高的有效清单：
+     * 国内网络常常只有个别镜像可达，CDN 缓存也可能让某些镜像暂时落后。
+     */
     async checkOnline(): Promise<UpdateManifest | null> {
         if (!this.available) {
             throw new HotUpdateError('unsupported');
         }
-        let raw: unknown = null;
-        let lastError: unknown = null;
-        for (const url of HOT_UPDATE_MANIFEST_URLS) {
-            let loaded = false;
-            for (let attempt = 0; attempt < MANIFEST_ATTEMPTS; attempt++) {
-                try {
-                    raw = await this.#deps.fetchJson(url);
-                    lastError = null;
-                    loaded = true;
-                    break;
-                } catch (e) {
-                    lastError = e;
+        const settled = await Promise.allSettled(
+            HOT_UPDATE_MIRRORS.map(async mirror => {
+                const url = mirror.mapUrl(HOT_UPDATE_MANIFEST_URL);
+                if (!url) {
+                    throw new Error('mirror unsupported');
                 }
+                const raw = await this.#deps.fetchJson(url);
+                if (!isUpdateManifest(raw)) {
+                    throw new HotUpdateError('format');
+                }
+                return { mirror, manifest: raw };
+            }),
+        );
+        let best: { mirror: UpdateMirror; manifest: UpdateManifest } | null =
+            null;
+        let firstError: unknown = null;
+        for (const item of settled) {
+            if (item.status === 'rejected') {
+                if (firstError == null) {
+                    firstError = item.reason;
+                }
+                continue;
             }
-            if (loaded) {
-                break;
+            if (
+                !best ||
+                comparePatchVersion(
+                    item.value.manifest.version,
+                    best.manifest.version,
+                ) > 0
+            ) {
+                best = item.value;
             }
         }
-        if (lastError) {
-            throw this.wrap(lastError, 'network');
+        if (!best) {
+            throw this.wrap(firstError, 'network');
         }
-        if (!isUpdateManifest(raw)) {
-            throw new HotUpdateError('format');
-        }
+        this.#preferredMirror = best.mirror.name;
+        const raw = best.manifest;
         const status = await this.refreshStatus();
         if (!isHostCompatible(raw.minHostVersion, status.hostVersion)) {
             throw new HotUpdateError('incompatible');
@@ -279,7 +289,7 @@ export class HotUpdate {
 
     /**
      * 下载线上补丁并安装；成功返回最新状态。
-     * 按清单给出的主地址与备用镜像依次尝试：下载失败或整包 SHA256 不符时换下一条线路；
+     * 按「检查更新成功的线路优先 + 清单地址 + 其它镜像」依次尝试：下载失败或整包 SHA256 不符时换下一条线路；
      * 如果系统下载器全部失败，再用 RN fetch（与检查更新同一网络栈）拉一次作兜底。
      * 全部线路都失败才按网络错误上报；下载成功后的校验 / 安装错误原样抛出，不再误报成网络错误。
      */
@@ -288,7 +298,7 @@ export class HotUpdate {
         if (!isHostCompatible(manifest.minHostVersion, status.hostVersion)) {
             throw new HotUpdateError('incompatible');
         }
-        const urls = manifestDownloadUrls(manifest);
+        const urls = mirrorDownloadUrls(manifest, this.#preferredMirror);
         let networkError: unknown = null;
         let shaMismatch = false;
 

@@ -30,6 +30,7 @@ import {
     isPatchManifest,
     isUpdateManifest,
     manifestDownloadUrls,
+    mirrorDownloadUrls,
     parseHostOrder,
     stripFileUri,
 } from '.';
@@ -249,47 +250,91 @@ describe('在线检查', () => {
         });
     });
 
-    it('清单请求使用固定地址（不带查询参数），瞬时失败会先同一地址重试', async () => {
+    it('清单请求并发覆盖全部镜像地址，且都不带查询参数', async () => {
         const seen: string[] = [];
         const hu = new HotUpdate(
             makeDeps({
                 fetchJson: async url => {
                     seen.push(url);
-                    if (seen.length === 1) {
-                        throw new Error('offline');
-                    }
                     return ONLINE_MANIFEST;
                 },
             }),
         );
         const found = await hu.checkOnline();
         expect(found?.version).toBe('js-1.0.8.1');
-        expect(seen).toEqual([
-            HOT_UPDATE_MANIFEST_URLS[0],
-            HOT_UPDATE_MANIFEST_URLS[0],
-        ]);
+        expect(seen.sort()).toEqual([...HOT_UPDATE_MANIFEST_URLS].sort());
+        expect(seen.every(url => !url.includes('?'))).toBe(true);
     });
 
-    it('清单首选地址连续失败时自动改用镜像地址', async () => {
-        const seen: string[] = [];
+    it('部分镜像不可达或返回旧缓存时，取版本最高的有效清单并优先走该线路下载', async () => {
+        const newest = { ...ONLINE_MANIFEST, version: 'js-1.0.9.9' };
         const hu = new HotUpdate(
             makeDeps({
                 fetchJson: async url => {
-                    seen.push(url);
-                    if (url === HOT_UPDATE_MANIFEST_URLS[0]) {
-                        throw new Error('offline');
+                    if (url.startsWith('https://gh-proxy.com/')) {
+                        return newest;
                     }
-                    return ONLINE_MANIFEST;
+                    if (url.startsWith('https://raw.')) {
+                        return ONLINE_MANIFEST;
+                    }
+                    throw new Error('timeout');
                 },
             }),
         );
         const found = await hu.checkOnline();
-        expect(found?.version).toBe('js-1.0.8.1');
-        expect(seen).toEqual([
-            HOT_UPDATE_MANIFEST_URLS[0],
-            HOT_UPDATE_MANIFEST_URLS[0],
-            HOT_UPDATE_MANIFEST_URLS[1],
-        ]);
+        expect(found?.version).toBe('js-1.0.9.9');
+        expect(getDefaultStore().get(hotUpdateAvailableAtom)?.version).toBe(
+            'js-1.0.9.9',
+        );
+    });
+
+    it('检查更新成功的镜像线路排到下载地址首位', async () => {
+        const rawPatch =
+            'https://raw.githubusercontent.com/M9638318/Musicfree/main/patches/MusicFree-js-1.0.9.9.mfpatch';
+        const manifest = {
+            ...ONLINE_MANIFEST,
+            version: 'js-1.0.9.9',
+            url: rawPatch,
+            urls: [],
+        };
+        const calls: string[] = [];
+        const deps = makeDeps({
+            fetchJson: async url => {
+                if (url.startsWith('https://gh-proxy.com/')) {
+                    return manifest;
+                }
+                throw new Error('offline');
+            },
+            download: jest.fn(async (from: string) => {
+                calls.push(from);
+                return 200;
+            }),
+        });
+        const hu = new HotUpdate(deps);
+        const found = await hu.checkOnline();
+        await hu.downloadAndApply(found ?? manifest);
+        expect(calls[0]).toBe(`https://gh-proxy.com/${rawPatch}`);
+    });
+
+    it('mirrorDownloadUrls 为每条清单地址派生镜像，并去重', () => {
+        const manifest = {
+            ...ONLINE_MANIFEST,
+            url: 'https://raw.githubusercontent.com/M9638318/Musicfree/main/patches/p.mfpatch',
+            urls: [
+                'https://github.com/M9638318/Musicfree/releases/download/js-patch-1/p.mfpatch',
+            ],
+        };
+        const urls = mirrorDownloadUrls(manifest, 'gh-proxy');
+        expect(urls[0]).toBe(
+            'https://gh-proxy.com/https://raw.githubusercontent.com/M9638318/Musicfree/main/patches/p.mfpatch',
+        );
+        expect(urls).toContain(
+            'https://gh-proxy.com/https://github.com/M9638318/Musicfree/releases/download/js-patch-1/p.mfpatch',
+        );
+        expect(urls).toContain(
+            'https://cdn.jsdelivr.net/gh/M9638318/Musicfree@main/patches/p.mfpatch',
+        );
+        expect(new Set(urls).size).toBe(urls.length);
     });
 
     it('镜像返回旧清单或本机已装更新版本时返回 null，不提示降级', async () => {

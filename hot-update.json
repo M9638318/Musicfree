@@ -1,11 +1,11 @@
 {
-  "version": "js-1.0.9.4",
+  "version": "js-1.0.9.5",
   "minHostVersion": "host-1",
-  "sha256": "c44ed645abe934ac435b6ffe8a791c9a2c9495c50594a583e4b43a905208ea60",
-  "url": "https://raw.githubusercontent.com/M9638318/Musicfree/main/patches/MusicFree-js-1.0.9.4.mfpatch",
+  "sha256": "3ec2a3400cb15747e94a871a9240ff0917ce7bd7fda0845460401d45eaf952e8",
+  "url": "https://raw.githubusercontent.com/M9638318/Musicfree/main/patches/MusicFree-js-1.0.9.5.mfpatch",
   "urls": [
-    "https://github.com/M9638318/Musicfree/releases/download/js-patch-1.0.9.4/MusicFree-js-1.0.9.4.mfpatch",
-    "https://cdn.jsdelivr.net/gh/M9638318/Musicfree@main/patches/MusicFree-js-1.0.9.4.mfpatch"
+    "https://github.com/M9638318/Musicfree/releases/download/js-patch-1.0.9.5/MusicFree-js-1.0.9.5.mfpatch",
+    "https://cdn.jsdelivr.net/gh/M9638318/Musicfree@main/patches/MusicFree-js-1.0.9.5.mfpatch"
   ],
-  "notes": "修复第二次检查更新或下载补丁报网络错误：清单请求去掉随机查询参数并支持同镜像重试，系统下载器失败后用 fetch 兜底，防止旧镜像清单提示降级，错误提示附带原因"
+  "notes": "检查更新改为并发请求多条镜像（GitHub raw / jsDelivr 多节点 / gh-proxy 反代）并取版本最高的有效清单；下载补丁优先走检查成功的线路并自动回退，解决国内网络下检查更新或在线更新报网络错误的问题"
 }
