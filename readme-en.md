@@ -128,11 +128,11 @@ Installers built from this fork are published on **[this repository's Releases p
 
 ### Android (arm64-v8a)
 
-The latest is `v1.0.6-txt-import`:
+The latest is `v1.0.7-txt-import`:
 
-- Direct download: [MusicFree-v1.0.6-txt-import-arm64-v8a.apk](https://github.com/M9638318/Musicfree/releases/download/v1.0.6-txt-import/MusicFree-v1.0.6-txt-import-arm64-v8a.apk)
-- Checksum: [SHA256SUMS.txt](https://github.com/M9638318/Musicfree/releases/download/v1.0.6-txt-import/SHA256SUMS.txt)
-- SHA256: `56e470595ae2008c44223cf9691491eab5f989332d9d96eec869355024c8e009`
+- Direct download: [MusicFree-v1.0.7-txt-import-arm64-v8a.apk](https://github.com/M9638318/Musicfree/releases/download/v1.0.7-txt-import/MusicFree-v1.0.7-txt-import-arm64-v8a.apk)
+- Checksum: [SHA256SUMS.txt](https://github.com/M9638318/Musicfree/releases/download/v1.0.7-txt-import/SHA256SUMS.txt)
+- SHA256: `3464a58d6303c1886940186f368c4aac87ea415ddc804bf38b12f5a0f6aa2812`
 
 Notes: arm64-v8a release build only, signed with the bundled debug.keystore so it can be installed over earlier builds with the same signature; if Android reports a signature conflict, uninstall the old version first. For the upstream app (including HarmonyOS), use the [upstream releases page](https://github.com/maotoumao/MusicFree/releases).
 
