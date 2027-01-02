@@ -68,7 +68,7 @@ internal object LanSyncTransport {
     }
 
     @Volatile var listener: Listener? = null
-    @Volatile var role: String = "off"
+    @Volatile var roleName: String = "off"
     @Volatile var displayName: String = ""
     @Volatile var lanAvailable: Boolean = false
 
@@ -106,7 +106,7 @@ internal object LanSyncTransport {
             prefs.edit().putString("device_id", it).apply()
         }
         displayName = name
-        role = initialRole
+        roleName = initialRole
         acquireLocks()
 
         val server = runCatching { ServerSocket(0, 32, InetAddress.getByName("0.0.0.0")) }.getOrNull()
@@ -157,8 +157,8 @@ internal object LanSyncTransport {
     }
 
     fun setRole(next: String) {
-        if (role == next) return
-        role = next
+        if (roleName == next) return
+        roleName = next
         if (next != "master") {
             closeAll(outgoing)
         } else {
@@ -173,7 +173,7 @@ internal object LanSyncTransport {
     }
 
     fun sendState(json: String): Int {
-        if (role != "master") return 0
+        if (roleName != "master") return 0
         connectSlaves()
         val frame = (json.replace("\n", "") + "\n").toByteArray(StandardCharsets.UTF_8)
         var sent = 0
@@ -200,7 +200,7 @@ internal object LanSyncTransport {
         if (socket != null && runCatching { writeFrame(socket, frame) }.isSuccess) {
             return
         }
-        if (role == "master") {
+        if (roleName == "master") {
             val peer = peers[peerId]
             if (peer != null) {
                 val fresh = connectSocket(peer)
@@ -245,7 +245,7 @@ internal object LanSyncTransport {
         }
         emitPeers()
         sendHello()
-        if (role == "master") {
+        if (roleName == "master") {
             connectSlaves()
         } else {
             closeAll(outgoing)
@@ -260,7 +260,7 @@ internal object LanSyncTransport {
             .put("id", deviceId)
             .put("name", displayName)
             .put("port", tcpPort)
-            .put("role", role)
+            .put("role", roleName)
             .toString()
         val bytes = json.toByteArray(StandardCharsets.UTF_8)
         runCatching {
@@ -335,10 +335,10 @@ internal object LanSyncTransport {
             val peerId = obj.optString("id")
             if (peerId.isEmpty() || peerId == deviceId) return
             val remoteRole = obj.optString("role")
-            if (role == "master" && remoteRole == "master") return
+            if (roleName == "master" && remoteRole == "master") return
             // 回送本端身份，对端据此登记连接
             runCatching { writeFrame(socket, identifyJson().toByteArray(StandardCharsets.UTF_8)) }
-            registerSocket(if (role == "master") outgoing else incoming, peerId, socket)
+            registerSocket(if (roleName == "master") outgoing else incoming, peerId, socket)
             while (started.get()) {
                 val line = reader.readLine() ?: break
                 if (line.isEmpty()) continue
@@ -370,7 +370,7 @@ internal object LanSyncTransport {
     }
 
     private fun connectSlaves() {
-        if (role != "master") return
+        if (roleName != "master") return
         for (peer in peerList()) {
             if (peer.role != "slave") continue
             if (outgoing.containsKey(peer.id)) continue
@@ -429,7 +429,7 @@ internal object LanSyncTransport {
         .put("t", "identify")
         .put("id", deviceId)
         .put("name", displayName)
-        .put("role", role)
+        .put("role", roleName)
         .toString()
 
     private fun writeFrame(socket: Socket, bytes: ByteArray) {
