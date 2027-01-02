@@ -9,6 +9,7 @@ import { cast } from '@/core/cast';
 import { download, downloadFileNameOf } from '@/core/download';
 import { floatingLyric } from '@/core/floatingLyric';
 import { history } from '@/core/history';
+import { hotUpdate } from '@/core/hotUpdate';
 import { lanSync } from '@/core/lanSync';
 import { localMusic, migrateLegacyDownloads } from '@/core/localMusic';
 import { lyric } from '@/core/lyric';
@@ -152,6 +153,7 @@ export async function bootstrap(): Promise<void> {
     for (const start of [
         () => sessionLyric.setup(),
         () => lanSync.setup(),
+        () => hotUpdate.refreshStatus().catch(() => {}),
         () => mediaLibrary.setup(),
         () => {
             cast.setup();

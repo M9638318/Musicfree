@@ -256,6 +256,33 @@
             "restoreDefault": "恢復預設歌詞：{fields}"
         }
     },
+    "hotUpdate": {
+    "entry": "增量更新",
+    "title": "增量更新（無需重裝 APK）",
+    "hint": "匯入 JS 增量修補即可更新介面與功能，不必每次重新下載安裝完整 APK；涉及原生模組的更新仍需安裝新 APK。",
+    "current": "目前修補：{version}",
+    "currentBuiltin": "目前使用 APK 內建版本",
+    "host": "宿主能力：{version}",
+    "check": "檢查線上更新",
+    "checking": "正在檢查…",
+    "upToDate": "已是最新修補",
+    "available": "發現新修補：{version}",
+    "notes": "更新說明：{notes}",
+    "apply": "下載並安裝",
+    "applying": "正在安裝修補…",
+    "importLocal": "匯入本機修補檔案",
+    "rollback": "回復到內建版本",
+    "rollbackDone": "已回復，重啟後生效",
+    "success": "修補已安裝，重啟後生效",
+    "restart": "立即重啟",
+    "unsupported": "目前平台不支援增量更新",
+    "network": "網路錯誤，請稍後重試",
+    "format": "修補檔案格式不正確",
+    "incompatible": "此修補須先更新完整 APK 才能使用",
+    "sha256": "修補校驗失敗，檔案可能已損毀或被竄改",
+    "install": "安裝失敗，已保留原版本",
+    "canceled": "已取消"
+},
     "lanSyncPanel": {
     "entry": "區域網路同步播放",
     "title": "區域網路同步播放",
@@ -1809,6 +1836,9 @@
         "qualityFallbackOption": {
             "asc": "優先更高音質",
             "desc": "優先更低音質"
+        },
+        "hotUpdate": {
+            "section": "增量更新"
         },
         "playback": {
             "section": "播放",

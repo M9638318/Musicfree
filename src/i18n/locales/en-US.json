@@ -257,6 +257,33 @@
             "restoreDefault": "Restore default lyrics: {fields}"
         }
     },
+    "hotUpdate": {
+    "entry": "Incremental update",
+    "title": "Incremental update (no APK reinstall)",
+    "hint": "Import a JS patch to update the UI and features without downloading a full APK each time. Updates that change native modules still require a full APK.",
+    "current": "Active patch: {version}",
+    "currentBuiltin": "Using the built-in APK version",
+    "host": "Host capability: {version}",
+    "check": "Check for updates",
+    "checking": "Checking...",
+    "upToDate": "Already on the latest patch",
+    "available": "Patch available: {version}",
+    "notes": "Notes: {notes}",
+    "apply": "Download & install",
+    "applying": "Installing patch...",
+    "importLocal": "Import local patch file",
+    "rollback": "Restore built-in version",
+    "rollbackDone": "Restored; restart to take effect",
+    "success": "Patch installed; restart to take effect",
+    "restart": "Restart now",
+    "unsupported": "Incremental updates are not supported on this platform",
+    "network": "Network error, please try again later",
+    "format": "Invalid patch file format",
+    "incompatible": "This patch requires a newer full APK first",
+    "sha256": "Checksum mismatch; the file may be corrupted or tampered with",
+    "install": "Installation failed; the previous version is kept",
+    "canceled": "Canceled"
+},
     "lanSyncPanel": {
     "entry": "LAN sync playback",
     "title": "LAN sync playback",
@@ -1950,6 +1977,9 @@
         "qualityFallbackOption": {
             "asc": "Prefer higher quality",
             "desc": "Prefer lower quality"
+        },
+        "hotUpdate": {
+            "section": "Incremental update"
         },
         "playback": {
             "section": "Playback",

@@ -1,0 +1,97 @@
+/** 增量更新的线协议：线上清单 + 补丁包内清单 + 原生状态 */
+import { isNonEmptyString } from '@/utils/guards';
+
+/** 补丁 zip 内的两个条目名 */
+export const PATCH_MANIFEST_ENTRY = 'manifest.json';
+export const PATCH_BUNDLE_ENTRY = 'bundle.jsbundle';
+
+/** 解压 bundle / 下载补丁包的大小上限（字节） */
+export const MAX_BUNDLE_BYTES = 40 * 1024 * 1024;
+export const MAX_PATCH_BYTES = 45 * 1024 * 1024;
+
+/** 补丁包 manifest.json：校验 bundle 与宿主版本 */
+export interface PatchManifest {
+    /** 补丁版本，如 js-1.0.8.1 */
+    version: string;
+    /** 最低宿主能力版本，如 host-1 */
+    minHostVersion: string;
+    /** bundle.jsbundle 的 SHA256（64 位十六进制） */
+    sha256: string;
+    notes?: string;
+}
+
+/** 线上 hot-update.json：指向一个 .mfpatch 压缩包 */
+export interface UpdateManifest extends PatchManifest {
+    /** .mfpatch 的 HTTPS 下载地址 */
+    url: string;
+}
+
+/** 原生模块返回的当前补丁状态 */
+export interface HotUpdateStatus {
+    hostVersion: string;
+    activeVersion: string | null;
+    activeSha256: string | null;
+    usingPatch: boolean;
+}
+
+const HEX64 = /^[0-9a-fA-F]{64}$/;
+const HOST_ORDER = /^host-[0-9]+$/;
+
+/** host-1 → 1；非法返回 null */
+export function parseHostOrder(value: string): number | null {
+    const trimmed = value.trim();
+    if (!HOST_ORDER.test(trimmed)) {
+        return null;
+    }
+    const n = Number(trimmed.slice(5));
+    return Number.isSafeInteger(n) ? n : null;
+}
+
+/** 当前宿主是否满足补丁的最低能力版本要求 */
+export function isHostCompatible(
+    minHostVersion: string,
+    hostVersion: string,
+): boolean {
+    const required = parseHostOrder(minHostVersion);
+    const current = parseHostOrder(hostVersion);
+    return required != null && current != null && required <= current;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value != null && !Array.isArray(value);
+}
+
+export function isPatchManifest(value: unknown): value is PatchManifest {
+    return (
+        isRecord(value) &&
+        isNonEmptyString(value.version) &&
+        value.version.length <= 64 &&
+        isNonEmptyString(value.minHostVersion) &&
+        parseHostOrder(value.minHostVersion) != null &&
+        typeof value.sha256 === 'string' &&
+        HEX64.test(value.sha256) &&
+        (value.notes === undefined || typeof value.notes === 'string')
+    );
+}
+
+export function isUpdateManifest(value: unknown): value is UpdateManifest {
+    return (
+        isRecord(value) &&
+        isPatchManifest(value) &&
+        typeof value.url === 'string' &&
+        value.url.startsWith('https://')
+    );
+}
+
+export function isHotUpdateStatus(value: unknown): value is HotUpdateStatus {
+    return (
+        isRecord(value) &&
+        isNonEmptyString(value.hostVersion) &&
+        (value.activeVersion === null ||
+            isNonEmptyString(value.activeVersion)) &&
+        (value.activeSha256 === null ||
+            (typeof value.activeSha256 === 'string' &&
+                HEX64.test(value.activeSha256))) &&
+        typeof value.usingPatch === 'boolean'
+    );
+}

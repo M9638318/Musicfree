@@ -256,6 +256,33 @@
             "restoreDefault": "恢复默认歌词：{fields}"
         }
     },
+    "hotUpdate": {
+    "entry": "增量更新",
+    "title": "增量更新（无需重装 APK）",
+    "hint": "导入 JS 增量补丁即可更新界面与功能，不必每次重新下载安装完整 APK；涉及原生模块的更新仍需安装新 APK。",
+    "current": "当前补丁：{version}",
+    "currentBuiltin": "当前使用 APK 内置版本",
+    "host": "宿主能力：{version}",
+    "check": "检查在线更新",
+    "checking": "正在检查…",
+    "upToDate": "已是最新补丁",
+    "available": "发现新补丁：{version}",
+    "notes": "更新说明：{notes}",
+    "apply": "下载并安装",
+    "applying": "正在安装补丁…",
+    "importLocal": "导入本地补丁文件",
+    "rollback": "回退到内置版本",
+    "rollbackDone": "已回退，重启后生效",
+    "success": "补丁已安装，重启后生效",
+    "restart": "立即重启",
+    "unsupported": "当前平台不支持增量更新",
+    "network": "网络错误，请稍后重试",
+    "format": "补丁文件格式不正确",
+    "incompatible": "该补丁需要更新完整 APK 后才能使用",
+    "sha256": "补丁校验失败，文件可能已损坏或被篡改",
+    "install": "安装失败，已保留原版本",
+    "canceled": "已取消"
+},
     "lanSyncPanel": {
     "entry": "局域网同步播放",
     "title": "局域网同步播放",
@@ -1809,6 +1836,9 @@
         "qualityFallbackOption": {
             "asc": "优先更高音质",
             "desc": "优先更低音质"
+        },
+        "hotUpdate": {
+            "section": "增量更新"
         },
         "playback": {
             "section": "播放",

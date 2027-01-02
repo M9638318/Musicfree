@@ -2,11 +2,13 @@ import { Platform } from 'react-native';
 
 import { isAppWidgetSupported } from '@/core/appWidget';
 import { isDownloadSupported } from '@/core/download';
+import { hotUpdate } from '@/core/hotUpdate';
 
 import { AppWidgetSection } from '../components/AppWidgetSection';
 import { CacheSection } from '../components/CacheSection';
 import { CarSection } from '../components/CarSection';
 import { DownloadSection } from '../components/DownloadSection';
+import { HotUpdateSection } from '../components/HotUpdateSection';
 import { InterfaceSection } from '../components/InterfaceSection';
 import { LyricSection } from '../components/LyricSection';
 import { PermissionSection } from '../components/PermissionSection';
@@ -20,6 +22,7 @@ import type { ComponentType } from 'react';
 
 export type SettingsSectionKey =
     | 'playback'
+    | 'hotUpdate'
     | 'download'
     | 'lyric'
     | 'car'
@@ -59,6 +62,14 @@ export const PLAYBACK_SECTION: SettingsSection = {
  */
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     PLAYBACK_SECTION,
+    {
+        key: 'hotUpdate',
+        titleKey: 'settings.hotUpdate.section',
+        icon: 'download',
+        Component: HotUpdateSection,
+        // HotUpdateSection：仅 Android 宿主提供 bundle 热替换
+        visible: hotUpdate.available,
+    },
     {
         key: 'download',
         titleKey: 'settings.download.section',

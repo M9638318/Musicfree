@@ -39,6 +39,7 @@ This repository is based on upstream MusicFree, a free, plugin-based, customizab
 - **Auto-switch from trial clips**: if measured playback duration is much shorter than the nominal duration, the player looks for a full version from another enabled plugin and notifies you; happens once per song and does not affect local music.
 - **Sound effect fallback (system equalizer)**: upstream's in-house audio effect engine (equalizer / effects / effect packs) is a closed-source component enabled only in officially signed builds. On non-official builds, opening sound effects automatically switches to the **Android system equalizer** (on/off, device presets, manual bands; depends on device support); if the device has none, the unavailable notice is shown and music plays without effects.
 - **LAN multi-device sync playback**: multiple Android devices running this fork on the same Wi-Fi can follow one master that controls playback, position and media volume; any follower can be promoted to master from the master's panel. Entry: **Settings → Playback → LAN sync playback** (also available in **Now Playing → top-right `⋮` → LAN sync playback**). Each device decodes with its own plugins and aligns to a shared clock (roughly 100-300 ms drift depending on network and Bluetooth latency).
+- **Incremental updates (no APK reinstall)**: **Settings → Incremental update** checks online for JS patches (`.mfpatch`) or imports a local patch file, verifies SHA256 and host compatibility, and applies on restart without rebuilding/reinstalling the full APK. Changes that touch native modules still require a full APK.
 - **Self-contained builds**: TagLib and utfcpp sources are vendored, so no submodule init is needed. GitHub Actions signs release builds with the bundled `android/app/debug.keystore`, so they can be installed over older builds with the same signature.
 - **Windows desktop app**: under [`windows-desktop/`](./windows-desktop), based on upstream MusicFreeDesktop, with the same enhancements as the Android fork: TXT playlist import (drag & drop, encoding detection, multi-plugin background matching, resumable progress, candidate selection, local playlist creation), auto-switch from trial clips, auto-translation of foreign lyrics (Youdao / Tencent first, optional Baidu Translate AppID/key and DeepL key as fallbacks) and automatic cross-plugin lyric search when lyrics are missing. Matching switches and descriptions are added in Settings; the existing audio effects system is untouched.
 - Everything else (playback, lyrics, themes, local music, backup & restore, etc.) matches upstream. See [changelog.md](./changelog.md) and [Releases](https://github.com/M9638318/Musicfree/releases) for this fork's additions.
@@ -55,6 +56,20 @@ This repository is based on upstream MusicFree, a free, plugin-based, customizab
 - **Adaptive layouts**: phones in portrait and landscape, tablets, foldables and wide in-car screens each get tailored layouts (split collection pages, side-by-side cover and lyrics, and more).
 - **Backup & restore**: export to the device or WebDAV and choose what to include. Preview a backup before restoring. When restoring playlists or starred playlists, choose whether to append or replace.
 - **Privacy**: app data is stored on your device by default. If you choose to upload to WebDAV, the selected backup contents are uploaded. The app collects no personal information.
+
+## Incremental updates (no APK reinstall)
+
+Starting with v1.0.8, **Settings → Incremental update** offers:
+
+1. **Online update**: **Check for updates** → **Download & install** → **Restart now**;
+2. **Local import**: copy a `.mfpatch` file to your phone, choose **Import local patch file** → **Restart now**;
+3. **Restore built-in**: **Restore built-in version** returns to the bundle shipped with the APK.
+
+A patch is a zip containing `manifest.json` (version, minimum host capability, bundle SHA256) and a Hermes-compiled `bundle.jsbundle`. Both the archive and bundle checksums plus the host version are verified before install, and again at startup, so a damaged patch falls back to the built-in bundle.
+
+**Scope**: pure-JS UI, entry points, translations, parsers and sync logic can be patched. New Android native modules, permission changes, React Native upgrades or new image resources still require a full APK.
+
+Build a patch: `node scripts/build-js-patch.mjs --version js-1.0.8.1 --notes "what changed"`.
 
 ## LAN sync playback
 

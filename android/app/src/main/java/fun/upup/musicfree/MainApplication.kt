@@ -13,6 +13,8 @@ import `fun`.upup.musicfree.audio.NativeAudioPackage
 import `fun`.upup.musicfree.cast.NativeCastPackage
 import `fun`.upup.musicfree.download.NativeDownloadPackage
 import `fun`.upup.musicfree.floatingLyric.NativeFloatingLyricPackage
+import `fun`.upup.musicfree.hotUpdate.HotUpdateStorage
+import `fun`.upup.musicfree.hotUpdate.NativeHotUpdatePackage
 import `fun`.upup.musicfree.lanSync.NativeLanSyncPackage
 import `fun`.upup.musicfree.mediaScanner.NativeMediaScannerPackage
 import `fun`.upup.musicfree.pluginrt.PluginRuntimePlatform
@@ -26,8 +28,11 @@ import expo.modules.ExpoReactHostFactory
 class MainApplication : Application(), ReactApplication {
 
   override val reactHost: ReactHost by lazy {
+    // 已校验的增量补丁优先于 APK 内置 bundle；无补丁或校验失败时为 null（回退内置）
+    val patchBundle = HotUpdateStorage.activeBundleFile(applicationContext)
     ExpoReactHostFactory.getDefaultReactHost(
       context = applicationContext,
+      jsBundleFilePath = patchBundle?.absolutePath,
       packageList =
         PackageList(this).packages.apply {
           // Packages that cannot be autolinked yet can be added manually here, for example:
@@ -44,6 +49,7 @@ class MainApplication : Application(), ReactApplication {
           add(NativeArchivePackage())
           add(NativeCastPackage())
           add(NativeLanSyncPackage())
+          add(NativeHotUpdatePackage())
         },
     )
   }
