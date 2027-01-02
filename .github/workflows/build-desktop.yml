@@ -43,7 +43,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: windows-desktop
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --config.node-linker=hoisted
 
       - name: Build & make installer
         working-directory: windows-desktop
